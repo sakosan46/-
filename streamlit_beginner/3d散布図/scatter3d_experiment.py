@@ -1,3 +1,4 @@
+
 from pathlib import Path
 import numpy as np
 import pandas as pd
@@ -13,7 +14,12 @@ TARGET_ID = 16
 MIN_AGE = 42
 AGE_POINTS = [33, 36, 39, 41, 42]
 STAGE_MAX = {"ボール": 5, "お絵描き": 4, "ぬいぐるみ": 3}
-STAGE_COLORS = {1: "#456CB3", 2: "#43A0A6", 3: "#E1B04D", 4: "#9469C4", 5: "#D784A3"}
+
+# 点の色の設定
+TODAY_COLOR = "#FF0000"  # 現在：赤
+PAST_COLOR = "#769BC8"   # 過去：青
+PEER_COLOR = "#A9B0B8"   # 比較児：グレー
+
 CAMERA = dict(eye=dict(x=1.7, y=-1.7, z=0.9))
 
 
@@ -140,71 +146,223 @@ def spread_points(source):
     """観測回数分の点を作り、X・Y方向に少しずらす。"""
     if source.empty:
         return source.copy()
-    expanded = source.loc[source.index.repeat(source["観測回数"])].reset_index(drop=True)
+
+    expanded = source.loc[
+        source.index.repeat(source["観測回数"])
+    ].reset_index(drop=True)
+
     groups = ["識別番号", "観測日", "月齢", "発達段階"]
+
     expanded["点番号"] = expanded.groupby(groups).cumcount()
+
     expanded["点数"] = expanded.groupby(groups)["点番号"].transform("count")
+
     angle = 2 * np.pi * expanded["点番号"] / expanded["点数"].clip(lower=1)
+
     radius = np.where(expanded["点数"] > 1, 0.22, 0.0)
+
     expanded["表示月齢"] = expanded["月齢"].astype(float) + radius * np.cos(angle)
+
     expanded["表示識別番号"] = expanded["識別番号"].astype(float) + radius * np.sin(angle)
+
     expanded["表示発達段階"] = expanded["発達段階"].astype(float)
+
     return expanded
 
 
-def make_figure(source, toy, height=700):
+def make_figure(source, toy, display_mode="現在", months_before=1, height=700):
+
     fig = go.Figure()
+
     expanded = spread_points(source)
-    peers = expanded.loc[expanded["識別番号"] != TARGET_ID]
-    target = expanded.loc[expanded["識別番号"] == TARGET_ID]
 
-    for stage in range(1, STAGE_MAX[toy] + 1):
-        part = peers.loc[peers["発達段階"] == stage]
-        if not part.empty:
-            fig.add_trace(go.Scatter3d(
-                x=part["表示月齢"], y=part["表示識別番号"], z=part["表示発達段階"],
-                mode="markers", name=f"比較児・段階{stage}",
-                marker=dict(size=4, color=STAGE_COLORS[stage], opacity=0.25),
-                customdata=np.column_stack([part["識別番号"], part["月齢"]]),
-                hovertemplate="比較児・識別番号%{customdata[0]}<br>月齢：%{customdata[1]}<br>段階：%{z:.0f}<extra></extra>"
-            ))
+    # 比較児
+    peers = expanded.loc[
+        expanded["識別番号"] != TARGET_ID
+    ]
 
-    if not target.empty:
+    # 対象児
+    target = expanded.loc[
+        expanded["識別番号"] == TARGET_ID
+    ]
+
+    # 対象児の現在の記録
+    target_today = target.loc[
+        target["観測日"].dt.normalize() == TODAY
+    ]
+
+    # 対象児の過去の記録
+    target_past = target.loc[
+        target["観測日"].dt.normalize() < TODAY
+    ]
+
+    # -------------------------
+    # 比較児の描画
+    # 発達段階に関係なくグレーで統一
+    # -------------------------
+
+    if not peers.empty:
+
         fig.add_trace(go.Scatter3d(
-            x=target["表示月齢"], y=target["表示識別番号"], z=target["表示発達段階"],
-            mode="markers", name="対象児", marker=dict(size=7, color="red", opacity=1),
-            customdata=np.column_stack([target["識別番号"], target["月齢"]]),
-            hovertemplate="対象児・識別番号%{customdata[0]}<br>月齢：%{customdata[1]}<br>段階：%{z:.0f}<extra></extra>"
+
+            x=peers["表示月齢"],
+            y=peers["表示識別番号"],
+            z=peers["表示発達段階"],
+
+            mode="markers",
+            name="比較児",
+
+            marker=dict(
+                size=4,
+                color=PEER_COLOR,
+                opacity=0.8
+            ),
+
+            customdata=np.column_stack([
+                peers["識別番号"],
+                peers["月齢"]
+            ]),
+
+            hovertemplate=(
+                "比較児・識別番号%{customdata[0]}<br>"
+                "月齢：%{customdata[1]}<br>"
+                "段階：%{z:.0f}<extra></extra>"
+            )
+
+        ))
+
+    # -------------------------
+    # 対象児の過去の記録の描画
+    # 1・3・6・9か月前はすべて青
+    # -------------------------
+
+    if not target_past.empty:
+
+        fig.add_trace(go.Scatter3d(
+
+            x=target_past["表示月齢"],
+            y=target_past["表示識別番号"],
+            z=target_past["表示発達段階"],
+
+            mode="markers",
+            name=f"{months_before}か月前",
+
+            marker=dict(
+                size=7,
+                color=PAST_COLOR,
+                opacity=1
+            ),
+
+            customdata=np.column_stack([
+                target_past["識別番号"],
+                target_past["月齢"]
+            ]),
+
+            hovertemplate=(
+                f"対象児（{months_before}か月前）<br>"
+                "識別番号：%{customdata[0]}<br>"
+                "月齢：%{customdata[1]}<br>"
+                "段階：%{z:.0f}<extra></extra>"
+            )
+
+        ))
+
+    # -------------------------
+    # 対象児の現在の記録の描画
+    # 現在は赤
+    # -------------------------
+
+    if not target_today.empty:
+
+        # 時系列の場合は凡例を「現在」にする
+        if display_mode == "時系列":
+            target_name = "現在"
+        else:
+            target_name = "対象児"
+
+        fig.add_trace(go.Scatter3d(
+
+            x=target_today["表示月齢"],
+            y=target_today["表示識別番号"],
+            z=target_today["表示発達段階"],
+
+            mode="markers",
+            name=target_name,
+
+            marker=dict(
+                size=7,
+                color=TODAY_COLOR,
+                opacity=1
+            ),
+
+            customdata=np.column_stack([
+                target_today["識別番号"],
+                target_today["月齢"]
+            ]),
+
+            hovertemplate=(
+                "対象児・識別番号%{customdata[0]}<br>"
+                "月齢：%{customdata[1]}<br>"
+                "段階：%{z:.0f}<extra></extra>"
+            )
+
         ))
 
     # 目盛りは対象児と実際に抽出された比較児の識別番号のみ。
     shown_ids = sorted(set(source["識別番号"].astype(int)))
+
     fig.update_layout(
+
         scene=dict(
-           xaxis=dict(
-        title="月齢",
-        range=[32, 43],
-        tickmode="array",
-        tickvals=sorted(
-            source["月齢"].unique().tolist()
-            )
+
+            xaxis=dict(
+                title="月齢",
+                range=[32, 43],
+                tickmode="array",
+                tickvals=sorted(
+                    source["月齢"].unique().tolist()
+                )
+            ),
+
+            yaxis=dict(
+                title="識別番号",
+                range=[0.5, max(all_ids) + 0.5],
+                tickmode="array",
+                tickvals=shown_ids,
+                ticktext=[str(n) for n in shown_ids]
+            ),
+
+            zaxis=dict(
+                title="発達段階",
+                range=[0.5, STAGE_MAX[toy] + 0.5],
+                tickmode="array",
+                tickvals=list(range(1, STAGE_MAX[toy] + 1))
+            ),
+
+            aspectmode="cube",
+            camera=CAMERA,
+
         ),
-            yaxis=dict(title="識別番号", range=[0.5, max(all_ids) + 0.5],
-                       tickmode="array", tickvals=shown_ids,
-                       ticktext=[str(n) for n in shown_ids]),
-            zaxis=dict(title="発達段階", range=[0.5, STAGE_MAX[toy] + 0.5],
-                       tickmode="array", tickvals=list(range(1, STAGE_MAX[toy] + 1))),
-            aspectmode="cube", camera=CAMERA,
+
+        height=height,
+        margin=dict(l=0, r=0, t=0, b=0),
+
+        showlegend=True,
+        legend=dict(
+            orientation="h",
+            y=-0.06,
+            x=0
         ),
-        height=height, margin=dict(l=0, r=0, t=0, b=0),
-        showlegend=True, legend=dict(orientation="h", y=-0.06, x=0),
+
     )
+
     return fig
 
 
 # -------------------------
 # おもちゃの選択
 # -------------------------
+
 toy = st.segmented_control(
     "おもちゃを選択",
     ["ボール", "お絵描き", "ぬいぐるみ"],
@@ -214,6 +372,7 @@ toy = st.segmented_control(
 # -------------------------
 # 表示方法の切り替え
 # -------------------------
+
 display_mode = st.segmented_control(
     "表示する情報",
     ["現在", "時系列", "同月齢"],
@@ -225,6 +384,7 @@ months_before = 1
 # -------------------------
 # 時系列の比較時期の選択
 # -------------------------
+
 if display_mode == "時系列":
 
     selected_period = st.selectbox(
@@ -248,6 +408,7 @@ if display_mode == "時系列":
 # -------------------------
 # 散布図の表示
 # -------------------------
+
 st.subheader(f"{toy}の発達状況")
 
 plot_data = get_display_data(
@@ -257,11 +418,18 @@ plot_data = get_display_data(
 )
 
 if plot_data.empty:
+
     st.info("表示できる観測データがありません。")
 
 else:
+
     st.plotly_chart(
-        make_figure(plot_data, toy),
+        make_figure(
+            plot_data,
+            toy,
+            display_mode=display_mode,
+            months_before=months_before
+        ),
         use_container_width=True,
         config={
             "displayModeBar": False,
@@ -272,6 +440,7 @@ else:
 # -------------------------
 # 表示方法ごとの説明
 # -------------------------
+
 if display_mode == "現在":
 
     st.caption("赤：対象児")
@@ -283,7 +452,9 @@ if display_mode == "現在":
 
 elif display_mode == "時系列":
 
-    st.caption("赤：対象児")
+    st.caption(
+        f"赤：現在／青：{months_before}か月前"
+    )
 
     st.info(
         f"今日（{TODAY:%Y/%m/%d}）と"
@@ -295,7 +466,7 @@ elif display_mode == "時系列":
 elif display_mode == "同月齢":
 
     st.caption(
-        "赤：対象児／半透明：比較児（発達段階別の色）"
+        "赤：対象児／グレー：比較児"
     )
 
     peer_count = plot_data.loc[
