@@ -346,8 +346,8 @@ def development_page():
     # 点の配置・大きさの設定
     # -------------------------
 
-    TARGET_POINT_SIZE = 8
-    PEER_POINT_SIZE = 7
+    TARGET_POINT_SIZE = 11
+    PEER_POINT_SIZE = 9
     POINT_LINE_WIDTH = 0.5
 
     # 点の集団の広がり
