@@ -351,7 +351,7 @@ def development_page():
     POINT_LINE_WIDTH = 0.5
 
     # 点の集団の大きさ
-    CLOUD_BASE_RADIUS = 0.24
+    CLOUD_BASE_RADIUS = 0.60
     CLOUD_MAX_RADIUS = 0.65
 
     # 現在と過去・同月齢児の集団の間隔
