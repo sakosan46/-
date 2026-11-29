@@ -342,101 +342,310 @@ def development_page():
             layer="below"
         )
 
-    # 点の位置を作る
-    
- 
+      # -------------------------
+    # 点の配置・大きさの設定
     # -------------------------
-    # 点の位置と色を設定
+
+    TARGET_POINT_SIZE = 6
+    PEER_POINT_SIZE = 5
+    POINT_LINE_WIDTH = 0.5
+
+    # 点の集団の広がり
+    CLOUD_RADIAL_SPREAD = 0.30
+    CLOUD_ANGLE_SPREAD = 0.36
+
+    # 現在と過去・同月齢児の集団の間隔
+    GROUP_ANGLE_OFFSET = 0.48
+
+    # 発達段階ごとの集団の中心角度
+    # 同じ発達段階では位置を固定する
+    stage_center_angles = {
+        1: 35,
+        2: -20,
+        3: 95,
+        4: 155,
+        5: 230
+    }
+
     # -------------------------
+    # 雲のような点の配置を作る関数
+    # -------------------------
+
+    def create_cloud_positions(stage, number, group):
+
+        if number <= 0:
+            return []
+
+        # 発達段階ごとの円の範囲
+        inner_radius = stage - 1
+        outer_radius = stage
+
+        # 円の層の中央付近を集団の中心とする
+        center_radius = stage - 0.5
+
+        # 発達段階ごとの中心角度
+        center_angle = math.radians(
+            stage_center_angles.get(stage, 90)
+        )
+
+        # 過去・同月齢児は対象児から少しずらす
+        if group in ["past", "peer"]:
+            center_angle += GROUP_ANGLE_OFFSET
+
+        # 点の位置を固定するための乱数
+        group_seeds = {
+            "today": 10000,
+            "past": 20000,
+            "peer": 30000
+        }
+
+        rng = random.Random(
+            group_seeds[group] + stage * 1000
+        )
+
+        positions = []
+
+        # 点が1つだけの場合は集団の中心に表示
+        if number == 1:
+
+            x = center_radius * math.cos(center_angle)
+            y = center_radius * math.sin(center_angle)
+
+            return [(x, y)]
+
+        # 点数に応じて集団の広がりを調整
+        spread_scale = min(
+            1.6,
+            max(0.65, math.sqrt(number / 6))
+        )
+
+        radial_spread = min(
+            0.34,
+            CLOUD_RADIAL_SPREAD * spread_scale
+        )
+
+        angle_spread = min(
+            0.85,
+            CLOUD_ANGLE_SPREAD * spread_scale
+        )
+
+        # 内側の層では円周が短いため
+        # 角度方向の配置範囲を広げる
+        if stage == 1:
+            angle_spread *= 1.5
+
+        # 点同士の最低間隔
+        min_distance = 0.15
+
+        # 観測回数と同じ数だけ点を配置
+        for i in range(number):
+
+            best_position = None
+            best_distance = -1
+
+            # 点が重なりにくい位置を探す
+            for attempt in range(150):
+
+                # 集団の中心付近に点が集まるようにする
+                radius = rng.gauss(
+                    center_radius,
+                    radial_spread * 0.55
+                )
+
+                angle = rng.gauss(
+                    center_angle,
+                    angle_spread * 0.55
+                )
+
+                # 半径方向の広がりを制限
+                radius = max(
+                    center_radius - radial_spread,
+                    min(
+                        center_radius + radial_spread,
+                        radius
+                    )
+                )
+
+                # 角度方向の広がりを制限
+                angle = max(
+                    center_angle - angle_spread,
+                    min(
+                        center_angle + angle_spread,
+                        angle
+                    )
+                )
+
+                # 発達段階の層からはみ出さないようにする
+                radius = max(
+                    inner_radius + 0.15,
+                    min(
+                        outer_radius - 0.15,
+                        radius
+                    )
+                )
+
+                x = radius * math.cos(angle)
+                y = radius * math.sin(angle)
+
+                if not positions:
+
+                    best_position = (x, y)
+                    break
+
+                # すでに配置された点との距離
+                nearest_distance = min(
+                    math.hypot(x - px, y - py)
+                    for px, py in positions
+                )
+
+                # 最も重なりにくい候補を保存
+                if nearest_distance > best_distance:
+
+                    best_distance = nearest_distance
+                    best_position = (x, y)
+
+                # 十分な間隔があれば配置を決定
+                if nearest_distance >= min_distance:
+
+                    best_position = (x, y)
+                    break
+
+            # 点の数は減らさず、必ず1点追加する
+            positions.append(best_position)
+
+        return positions
+
+    # -------------------------
+    # 対象児の記録を発達段階・時期ごとに分類
+    # -------------------------
+
+    grouped_records = {}
+
+    for record in records:
+
+        stage = record["stage"]
+
+        if not 1 <= stage <= count:
+            continue
+
+        count_points = max(
+            0,
+            int(record["count"])
+        )
+
+        record_date = date.fromisoformat(
+            record["date"]
+        )
+
+        # 今日と過去を区別
+        if record_date == today:
+
+            group = "today"
+
+        else:
+
+            group = "past"
+
+        group_key = (stage, group)
+
+        if group_key not in grouped_records:
+
+            grouped_records[group_key] = []
+
+        # 観測回数分の点を作成
+        for j in range(count_points):
+
+            grouped_records[group_key].append(record)
+
+    # -------------------------
+    # 対象児の点の位置・色・詳細情報
+    # -------------------------
+
     x_values = []
     y_values = []
     hover_text = []
     custom_ids = []
     point_colors = []
 
-    # 発達段階ごとの点の配置数を管理
-    stage_positions = {}
+    for (stage, group), point_records in grouped_records.items():
 
-    for record in records:
+        # 発達段階ごとに点を集める
+        positions = create_cloud_positions(
+            stage=stage,
+            number=len(point_records),
+            group=group
+        )
 
-        stage = record["stage"]
-        count_points = max(0, int(record["count"]))
-
-        # 観測回数だけ点を作る
-        for j in range(count_points):
-
-            # 同じ段階の点の配置数を管理
-            position = stage_positions.get(stage, 0)
-            stage_positions[stage] = position + 1
-
-            # 発達段階の範囲内で点をばらけさせる
-            rng = random.Random(stage * 1000 + position)
-
-            inner_radius = stage - 1
-            outer_radius = stage
-
-            radius = rng.uniform(
-                inner_radius + 0.15,
-                outer_radius - 0.15
-            )
-
-            angle = rng.uniform(0, 2 * math.pi)
-
-            x = radius * math.cos(angle)
-            y = radius * math.sin(angle)
+        for record, (x, y) in zip(
+            point_records,
+            positions
+        ):
 
             x_values.append(x)
             y_values.append(y)
 
-            # 点を選択したときの情報
+            # 点を押したときの情報
             hover_text.append(
                 f"段階{stage}<br>"
                 f"日付：{record['date']}<br>"
                 f"遊び方：{record['comment']}<br>"
-                f"観測回数：{count_points}回"
+                f"観測回数：{record['count']}回"
             )
 
-            # 同じ記録から作った点には同じIDを付ける
-            custom_ids.append(record["id"])
+            # 記録詳細画面に移動するためのID
+            custom_ids.append(
+                record["id"]
+            )
 
-            # 点の色分け
-            if display_mode == "時系列":
+            # 点の色
+            if group == "today":
 
-                record_date = date.fromisoformat(record["date"])
-
-                if record_date == today:
-                    point_colors.append("#E68AA3")
-
-                elif record_date == past_date:
-                    point_colors.append("#769BC8")
-
-                else:
-                    point_colors.append("#AAAAAA")
+                point_colors.append(
+                    "#E68AA3"
+                )
 
             else:
-                point_colors.append("#E68AA3")
+
+                point_colors.append(
+                    "#769BC8"
+                )
 
     # -------------------------
-    # 円の中に点を描画
+    # 対象児の点を描画
     # -------------------------
+
     fig.add_trace(
         go.Scatter(
             x=x_values,
             y=y_values,
             mode="markers",
+
             marker=dict(
-                size=9,
+                size=TARGET_POINT_SIZE,
                 color=point_colors,
-                line=dict(color="white", width=1)
+                opacity=1.0,
+
+                line=dict(
+                    color="white",
+                    width=POINT_LINE_WIDTH
+                )
             ),
+
             text=hover_text,
             customdata=custom_ids,
-            hovertemplate="%{text}<extra></extra>",
+
+            hovertemplate=(
+                "%{text}<extra></extra>"
+            ),
+
             name="遊びの記録"
         )
     )
 
-     # 同月齢の子どもの点を追加
+    # -------------------------
+    # 同月齢の子どもの点を追加
+    # -------------------------
+
     if display_mode == "同月齢":
 
         same_age_x = []
@@ -444,51 +653,76 @@ def development_page():
         same_age_text = []
         same_age_ids = []
 
-        for i, record in enumerate(same_age_records):
+        # 発達段階ごとに比較児を分類
+        grouped_peers = {}
+
+        for record in same_age_records:
 
             stage = record["stage"]
 
-            rng = random.Random(100000 + i)
+            if not 1 <= stage <= count:
+                continue
 
-            inner_radius = stage - 1
-            outer_radius = stage
+            if stage not in grouped_peers:
 
-            radius = rng.uniform(
-                inner_radius + 0.15,
-                outer_radius - 0.15
+                grouped_peers[stage] = []
+
+            grouped_peers[stage].append(record)
+
+        # 発達段階ごとに比較児の集団を作る
+        for stage, peer_records in grouped_peers.items():
+
+            positions = create_cloud_positions(
+                stage=stage,
+                number=len(peer_records),
+                group="peer"
             )
 
-            angle = rng.uniform(0, 2 * math.pi)
+            for record, (x, y) in zip(
+                peer_records,
+                positions
+            ):
 
-            x = radius * math.cos(angle)
-            y = radius * math.sin(angle)
+                same_age_x.append(x)
+                same_age_y.append(y)
 
-            same_age_x.append(x)
-            same_age_y.append(y)
+                same_age_text.append(
+                    "同月齢の子ども<br>"
+                    f"段階{stage}<br>"
+                    f"日付：{record['date']}<br>"
+                    f"遊び方：{record['comment']}<br>"
+                    f"観測回数：{record['count']}回"
+                )
 
-            same_age_text.append(
-                f"同月齢の子ども<br>"
-                f"段階{stage}<br>"
-                f"日付：{record['date']}<br>"
-                f"遊び方：{record['comment']}<br>"
-                f"観測回数：{record['count']}回"
-            )
+                same_age_ids.append(
+                    record["id"]
+                )
 
-            same_age_ids.append(record["id"])
-
+        # 比較児の点を描画
         fig.add_trace(
             go.Scatter(
                 x=same_age_x,
                 y=same_age_y,
                 mode="markers",
+
                 marker=dict(
-                    size=7,
+                    size=PEER_POINT_SIZE,
                     color="#A9B0B8",
-                    line=dict(color="white", width=1)
+                    opacity=1.0,
+
+                    line=dict(
+                        color="white",
+                        width=POINT_LINE_WIDTH
+                    )
                 ),
+
                 text=same_age_text,
                 customdata=same_age_ids,
-                hovertemplate="%{text}<extra></extra>",
+
+                hovertemplate=(
+                    "%{text}<extra></extra>"
+                ),
+
                 name="同月齢の子ども"
             )
         )
