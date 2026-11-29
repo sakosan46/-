@@ -49,6 +49,7 @@ except Exception as exc:
 
 required_obs = {"識別番号", "観測日", "おもちゃの種類", "発達段階", "観測回数"}
 required_children = {"識別番号", "誕生年月"}
+
 if not required_obs.issubset(df.columns) or not required_children.issubset(children.columns):
     st.error("Excelのシート名・列名を確認してください。識別番号の列が必要です。")
     st.stop()
@@ -59,22 +60,46 @@ df["観測日"] = pd.to_datetime(df["観測日"], errors="coerce")
 children["誕生年月"] = pd.to_datetime(children["誕生年月"], errors="coerce")
 df["発達段階"] = pd.to_numeric(df["発達段階"], errors="coerce")
 df["観測回数"] = pd.to_numeric(df["観測回数"], errors="coerce").fillna(0).clip(lower=0).astype(int)
+
 children = children.dropna(subset=["識別番号", "誕生年月"]).drop_duplicates("識別番号").copy()
 children["識別番号"] = children["識別番号"].astype(int)
+
 df = df.dropna(subset=["識別番号"]).copy()
 df["識別番号"] = df["識別番号"].astype(int)
 
-children["現在月齢"] = calculate_age(pd.Series(TODAY, index=children.index), children["誕生年月"])
+children["現在月齢"] = calculate_age(
+    pd.Series(TODAY, index=children.index),
+    children["誕生年月"]
+)
+
 eligible_peer_ids = set(children.loc[
-    (children["識別番号"] != TARGET_ID) & (children["現在月齢"] >= MIN_AGE), "識別番号"
+    (children["識別番号"] != TARGET_ID)
+    & (children["現在月齢"] >= MIN_AGE),
+    "識別番号"
 ].astype(int))
+
 all_ids = sorted(children["識別番号"].unique())
 
 # Excelの識別番号を変更せず、そのまま散布図に使用する。
-df = df.merge(children[["識別番号", "誕生年月"]], on="識別番号", how="left")
-df = df.dropna(subset=["観測日", "誕生年月", "発達段階"]).copy()
-df["月齢"] = calculate_age(df["観測日"], df["誕生年月"])
+df = df.merge(
+    children[["識別番号", "誕生年月"]],
+    on="識別番号",
+    how="left"
+)
 
+df = df.dropna(
+    subset=["観測日", "誕生年月", "発達段階"]
+).copy()
+
+df["月齢"] = calculate_age(
+    df["観測日"],
+    df["誕生年月"]
+)
+
+
+# -------------------------
+# 表示するデータの取得
+# -------------------------
 
 def get_display_data(toy, display_mode, months_before=1):
 
@@ -142,8 +167,13 @@ def get_display_data(toy, display_mode, months_before=1):
         )
 
 
+# -------------------------
+# 点をばらけさせる処理
+# -------------------------
+
 def spread_points(source):
     """観測回数分の点を作り、X・Y方向に少しずらす。"""
+
     if source.empty:
         return source.copy()
 
@@ -170,7 +200,11 @@ def spread_points(source):
     return expanded
 
 
-def make_figure(source, toy, display_mode="現在", months_before=1, height=700):
+# -------------------------
+# 3D散布図の作成
+# -------------------------
+
+def make_figure(source, toy, height=700):
 
     fig = go.Figure()
 
@@ -196,15 +230,15 @@ def make_figure(source, toy, display_mode="現在", months_before=1, height=700)
         target["観測日"].dt.normalize() < TODAY
     ]
 
+
     # -------------------------
     # 比較児の描画
-    # 発達段階に関係なくグレーで統一
+    # 発達段階に関係なくグレー
     # -------------------------
 
     if not peers.empty:
 
         fig.add_trace(go.Scatter3d(
-
             x=peers["表示月齢"],
             y=peers["表示識別番号"],
             z=peers["表示発達段階"],
@@ -228,8 +262,8 @@ def make_figure(source, toy, display_mode="現在", months_before=1, height=700)
                 "月齢：%{customdata[1]}<br>"
                 "段階：%{z:.0f}<extra></extra>"
             )
-
         ))
+
 
     # -------------------------
     # 対象児の過去の記録の描画
@@ -239,7 +273,6 @@ def make_figure(source, toy, display_mode="現在", months_before=1, height=700)
     if not target_past.empty:
 
         fig.add_trace(go.Scatter3d(
-
             x=target_past["表示月齢"],
             y=target_past["表示識別番号"],
             z=target_past["表示発達段階"],
@@ -264,8 +297,8 @@ def make_figure(source, toy, display_mode="現在", months_before=1, height=700)
                 "月齢：%{customdata[1]}<br>"
                 "段階：%{z:.0f}<extra></extra>"
             )
-
         ))
+
 
     # -------------------------
     # 対象児の現在の記録の描画
@@ -274,20 +307,14 @@ def make_figure(source, toy, display_mode="現在", months_before=1, height=700)
 
     if not target_today.empty:
 
-        # 時系列の場合は凡例を「現在」にする
-        if display_mode == "時系列":
-            target_name = "現在"
-        else:
-            target_name = "対象児"
-
         fig.add_trace(go.Scatter3d(
-
             x=target_today["表示月齢"],
             y=target_today["表示識別番号"],
             z=target_today["表示発達段階"],
 
             mode="markers",
-            name=target_name,
+
+            name="現在" if display_mode == "時系列" else "対象児",
 
             marker=dict(
                 size=7,
@@ -305,14 +332,19 @@ def make_figure(source, toy, display_mode="現在", months_before=1, height=700)
                 "月齢：%{customdata[1]}<br>"
                 "段階：%{z:.0f}<extra></extra>"
             )
-
         ))
 
+
+    # -------------------------
+    # 軸の目盛り
+    # -------------------------
+
     # 目盛りは対象児と実際に抽出された比較児の識別番号のみ。
-    shown_ids = sorted(set(source["識別番号"].astype(int)))
+    shown_ids = sorted(
+        set(source["識別番号"].astype(int))
+    )
 
     fig.update_layout(
-
         scene=dict(
 
             xaxis=dict(
@@ -336,7 +368,9 @@ def make_figure(source, toy, display_mode="現在", months_before=1, height=700)
                 title="発達段階",
                 range=[0.5, STAGE_MAX[toy] + 0.5],
                 tickmode="array",
-                tickvals=list(range(1, STAGE_MAX[toy] + 1))
+                tickvals=list(
+                    range(1, STAGE_MAX[toy] + 1)
+                )
             ),
 
             aspectmode="cube",
@@ -348,12 +382,12 @@ def make_figure(source, toy, display_mode="現在", months_before=1, height=700)
         margin=dict(l=0, r=0, t=0, b=0),
 
         showlegend=True,
+
         legend=dict(
             orientation="h",
             y=-0.06,
             x=0
         ),
-
     )
 
     return fig
@@ -369,6 +403,7 @@ toy = st.segmented_control(
     default="ボール"
 )
 
+
 # -------------------------
 # 表示方法の切り替え
 # -------------------------
@@ -380,6 +415,7 @@ display_mode = st.segmented_control(
 )
 
 months_before = 1
+
 
 # -------------------------
 # 時系列の比較時期の選択
@@ -405,6 +441,7 @@ if display_mode == "時系列":
         months=months_before
     )
 
+
 # -------------------------
 # 散布図の表示
 # -------------------------
@@ -424,18 +461,14 @@ if plot_data.empty:
 else:
 
     st.plotly_chart(
-        make_figure(
-            plot_data,
-            toy,
-            display_mode=display_mode,
-            months_before=months_before
-        ),
+        make_figure(plot_data, toy),
         use_container_width=True,
         config={
             "displayModeBar": False,
             "scrollZoom": False
         }
     )
+
 
 # -------------------------
 # 表示方法ごとの説明
@@ -450,6 +483,7 @@ if display_mode == "現在":
         "遊びの発達状況を表示しています。"
     )
 
+
 elif display_mode == "時系列":
 
     st.caption(
@@ -462,6 +496,7 @@ elif display_mode == "時系列":
         f"（{past_date:%Y/%m/%d}）の"
         "遊びの発達状況を表示しています。"
     )
+
 
 elif display_mode == "同月齢":
 
@@ -479,6 +514,7 @@ elif display_mode == "同月齢":
         f"{MIN_AGE}か月時点の記録を表示しています。"
         "発達の進み方には個人差があります。"
     )
+
 
 st.caption(
     "ドラッグで3D散布図を回転できます。"
