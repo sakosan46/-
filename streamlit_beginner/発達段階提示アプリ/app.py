@@ -342,7 +342,7 @@ def development_page():
             layer="below"
         )
 
-    # -------------------------
+       # -------------------------
     # 点の配置・大きさの設定
     # -------------------------
 
@@ -350,12 +350,15 @@ def development_page():
     PEER_POINT_SIZE = 7
     POINT_LINE_WIDTH = 0.5
 
-    # 点の集団の広がり
-    CLOUD_RADIAL_SPREAD = 0.34
-    CLOUD_ANGLE_SPREAD = 0.60
+    # 点の集団の大きさ
+    CLOUD_BASE_RADIUS = 0.24
+    CLOUD_MAX_RADIUS = 0.65
 
     # 現在と過去・同月齢児の集団の間隔
-    GROUP_ANGLE_OFFSET = 0.85
+    GROUP_ANGLE_OFFSET = 1.40
+
+    # 点同士の間隔の目標値
+    MIN_POINT_DISTANCE = 0.16
 
     # 発達段階ごとの集団の中心角度
     stage_center_angles = {
@@ -379,7 +382,7 @@ def development_page():
         inner_radius = stage - 1
         outer_radius = stage
 
-        # 円の層の中央付近を集団の中心とする
+        # 円の層の中央付近
         center_radius = stage - 0.5
 
         # 発達段階ごとの中心角度
@@ -387,9 +390,23 @@ def development_page():
             stage_center_angles.get(stage, 90)
         )
 
-        # 過去・同月齢児は対象児から少しずらす
+        # 過去・同月齢児の集団は
+        # 今日の集団から離れた位置に配置
         if group in ["past", "peer"]:
             center_angle += GROUP_ANGLE_OFFSET
+
+            # 内側の層では集団をさらに離す
+            if stage == 1:
+                center_angle += 0.70
+
+        # 集団の中心座標
+        center_x = center_radius * math.cos(
+            center_angle
+        )
+
+        center_y = center_radius * math.sin(
+            center_angle
+        )
 
         # 点の位置を固定するための乱数
         group_seeds = {
@@ -404,92 +421,71 @@ def development_page():
 
         positions = []
 
-        # 点が1つだけの場合は集団の中心に表示
+        # 点が1つの場合
         if number == 1:
+            return [(center_x, center_y)]
 
-            x = center_radius * math.cos(center_angle)
-            y = center_radius * math.sin(center_angle)
-
-            return [(x, y)]
-
-        # 点数に応じて集団の広がりを調整
-        # 観測回数が増えた場合にも対応
-        spread_scale = min(
-            3.0,
-            max(0.65, math.sqrt(number / 6))
+        # 点数に応じて集団の大きさを変更
+        cloud_radius = min(
+            CLOUD_MAX_RADIUS,
+            CLOUD_BASE_RADIUS * math.sqrt(number / 4)
         )
 
-        # 半径方向の広がり
-        radial_spread = min(
-            0.34,
-            CLOUD_RADIAL_SPREAD * spread_scale
-        )
-
-        # 円周方向の広がり
-        angle_spread = min(
-            1.30,
-            CLOUD_ANGLE_SPREAD * spread_scale
-        )
-
-        # 内側の層では円周が短いため
-        # 角度方向の配置範囲を広げる
+        # 内側の層では配置範囲を調整
         if stage == 1:
-            angle_spread *= 1.5
+            cloud_radius = min(
+                cloud_radius,
+                0.48
+            )
 
-        # 点同士の最低間隔の目標値
-        min_distance = 0.22
+        # -------------------------
+        # 集団の中心から上下左右に点を配置
+        # -------------------------
 
-        # 観測回数と同じ数だけ点を配置
         for i in range(number):
 
             best_position = None
-            best_distance = -1
+            best_score = -float("inf")
 
-            # 点が重なりにくい位置を探す
-            for attempt in range(150):
+            # 重なりにくい位置を探す
+            for attempt in range(500):
 
-                # 集団の中心付近に点が集まるようにする
-                radius = rng.gauss(
-                    center_radius,
-                    radial_spread * 0.55
+                # 中心からの距離
+                distance = (
+                    cloud_radius
+                    * math.sqrt(rng.random())
                 )
 
-                angle = rng.gauss(
-                    center_angle,
-                    angle_spread * 0.55
+                # 中心からの方向
+                angle = rng.uniform(
+                    0,
+                    2 * math.pi
                 )
 
-                # 半径方向の広がりを制限
-                radius = max(
-                    center_radius - radial_spread,
-                    min(
-                        center_radius + radial_spread,
-                        radius
-                    )
+                # 集団の中心を基準に配置
+                x = (
+                    center_x
+                    + distance * math.cos(angle)
                 )
 
-                # 角度方向の広がりを制限
-                angle = max(
-                    center_angle - angle_spread,
-                    min(
-                        center_angle + angle_spread,
-                        angle
-                    )
+                y = (
+                    center_y
+                    + distance * math.sin(angle)
                 )
+
+                # 円全体の中心からの距離
+                radius = math.hypot(x, y)
 
                 # 発達段階の層から
-                # 点の中心がはみ出さないようにする
-                radius = max(
-                    inner_radius + 0.15,
-                    min(
-                        outer_radius - 0.15,
-                        radius
-                    )
-                )
+                # はみ出す候補は使用しない
+                if not (
+                    inner_radius + 0.12
+                    <= radius
+                    <= outer_radius - 0.12
+                ):
+                    continue
 
-                x = radius * math.cos(angle)
-                y = radius * math.sin(angle)
-
+                # 最初の点
                 if not positions:
 
                     best_position = (x, y)
@@ -501,22 +497,39 @@ def development_page():
                     for px, py in positions
                 )
 
-                # 最も重なりにくい候補を保存
-                if nearest_distance > best_distance:
+                # 集団の中心から離れすぎないようにする
+                score = (
+                    nearest_distance
+                    - distance * 0.12
+                )
 
-                    best_distance = nearest_distance
+                # 重なりにくく、
+                # 中心に近い候補を保存
+                if score > best_score:
+
+                    best_score = score
                     best_position = (x, y)
 
-                # 十分な間隔があれば配置を決定
-                if nearest_distance >= min_distance:
+                # 十分な間隔がある場合は配置
+                if nearest_distance >= MIN_POINT_DISTANCE:
 
                     best_position = (x, y)
                     break
 
-            # 点の数は減らさず、必ず1点追加する
+            # 有効な候補が見つからなかった場合
+            if best_position is None:
+
+                best_position = (
+                    center_x,
+                    center_y
+                )
+
+            # 観測回数分の点を必ず追加
             positions.append(best_position)
 
         return positions
+
+    # -------------------------
 
     # -------------------------
     # 対象児の記録を発達段階・時期ごとに分類
