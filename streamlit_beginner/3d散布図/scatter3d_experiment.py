@@ -4,7 +4,7 @@ import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
-PATTERN = 1
+PATTERN = 2
 
 st.set_page_config(
     page_title="先行研究の3D散布図",
@@ -62,6 +62,7 @@ def calculate_age(dates, birthdays):
 
 @st.cache_data
 def load_data(path, modified_time):
+
     obs = pd.read_excel(
         path,
         sheet_name="観測データ"
@@ -76,21 +77,26 @@ def load_data(path, modified_time):
 
 
 if not EXCEL_PATH.exists():
+
     st.error(
         "同じフォルダに「デモデータ.xlsx」を置いてください。"
     )
+
     st.stop()
 
 try:
+
     df, children = load_data(
         str(EXCEL_PATH),
         EXCEL_PATH.stat().st_mtime
     )
 
 except Exception as exc:
+
     st.error(
         f"Excelの読み込みに失敗しました：{exc}"
     )
+
     st.stop()
 
 
@@ -115,7 +121,9 @@ if (
     not required_obs.issubset(df.columns)
     or not required_children.issubset(children.columns)
 ):
+
     st.error("Excelの列名を確認してください。")
+
     st.stop()
 
 
@@ -124,6 +132,7 @@ if (
 # ========================================
 
 for frame in (df, children):
+
     frame["識別番号"] = pd.to_numeric(
         frame["識別番号"],
         errors="coerce"
@@ -166,6 +175,7 @@ df = df.dropna(
 ).copy()
 
 for frame in (df, children):
+
     frame["識別番号"] = (
         frame["識別番号"].astype(int)
     )
@@ -261,13 +271,9 @@ def get_display_data(
 
         parts.append(target_past)
 
-    # パターン①
-    # 同月齢を選択した場合のみ比較児を表示
-    ages = (
-        [MIN_AGE]
-        if display_mode == "同月齢"
-        else []
-    )
+    # パターン②
+    # どの表示モードでも比較児の各月齢を表示
+    ages = AGE_POINTS
 
     peers = valid.loc[
         valid["識別番号"].isin(
@@ -440,9 +446,13 @@ def make_figure(
             )
         )
 
+    # ====================================
     # 比較児の表示
+    # ====================================
+
     if display_mode == "同月齢":
 
+        # 42か月以外の比較児は薄いグレー
         add_points(
             peers.loc[
                 peers["月齢"] != MIN_AGE
@@ -452,6 +462,7 @@ def make_figure(
             0.25
         )
 
+        # 42か月時点の比較児を強調
         add_points(
             peers.loc[
                 peers["月齢"] == MIN_AGE
@@ -463,6 +474,7 @@ def make_figure(
 
     else:
 
+        # 現在・時系列では全比較児を薄く表示
         add_points(
             peers,
             "背景の比較児",
@@ -470,7 +482,10 @@ def make_figure(
             0.25
         )
 
+    # ====================================
     # 対象児の過去：青
+    # ====================================
+
     add_points(
         target.loc[
             target["観測日"].dt.normalize()
@@ -481,7 +496,10 @@ def make_figure(
         1
     )
 
+    # ====================================
     # 対象児の現在：赤
+    # ====================================
+
     add_points(
         target.loc[
             target["観測日"].dt.normalize()
@@ -564,7 +582,7 @@ def make_figure(
 # ========================================
 
 st.caption(
-    "パターン①：点の数を統一"
+    "パターン②：比較児の各月齢を常に表示"
 )
 
 toy = st.segmented_control(
@@ -673,6 +691,18 @@ elif display_mode == "同月齢":
         f"対象児と比較児{peer_count}人の"
         f"{MIN_AGE}か月時点の記録を確認できます。"
         "発達の進み方には個人差があります。"
+    )
+
+st.caption(
+    "グレー：比較児の"
+    "33・36・39・41・42か月時点の記録"
+)
+
+if display_mode == "同月齢":
+
+    st.caption(
+        "濃いグレー：42か月時点／"
+        "薄いグレー：その他の月齢"
     )
 
 st.caption(
