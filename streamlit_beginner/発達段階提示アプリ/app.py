@@ -342,23 +342,22 @@ def development_page():
             layer="below"
         )
 
-      # -------------------------
+    # -------------------------
     # 点の配置・大きさの設定
     # -------------------------
 
-    TARGET_POINT_SIZE = 11
-    PEER_POINT_SIZE = 9
+    TARGET_POINT_SIZE = 8
+    PEER_POINT_SIZE = 7
     POINT_LINE_WIDTH = 0.5
 
     # 点の集団の広がり
-    CLOUD_RADIAL_SPREAD = 0.30
-    CLOUD_ANGLE_SPREAD = 0.36
+    CLOUD_RADIAL_SPREAD = 0.34
+    CLOUD_ANGLE_SPREAD = 0.60
 
     # 現在と過去・同月齢児の集団の間隔
-    GROUP_ANGLE_OFFSET = 0.48
+    GROUP_ANGLE_OFFSET = 0.85
 
     # 発達段階ごとの集団の中心角度
-    # 同じ発達段階では位置を固定する
     stage_center_angles = {
         1: 35,
         2: -20,
@@ -414,18 +413,21 @@ def development_page():
             return [(x, y)]
 
         # 点数に応じて集団の広がりを調整
+        # 観測回数が増えた場合にも対応
         spread_scale = min(
-            1.6,
+            3.0,
             max(0.65, math.sqrt(number / 6))
         )
 
+        # 半径方向の広がり
         radial_spread = min(
             0.34,
             CLOUD_RADIAL_SPREAD * spread_scale
         )
 
+        # 円周方向の広がり
         angle_spread = min(
-            0.85,
+            1.30,
             CLOUD_ANGLE_SPREAD * spread_scale
         )
 
@@ -434,8 +436,8 @@ def development_page():
         if stage == 1:
             angle_spread *= 1.5
 
-        # 点同士の最低間隔
-        min_distance = 0.15
+        # 点同士の最低間隔の目標値
+        min_distance = 0.22
 
         # 観測回数と同じ数だけ点を配置
         for i in range(number):
@@ -475,7 +477,8 @@ def development_page():
                     )
                 )
 
-                # 発達段階の層からはみ出さないようにする
+                # 発達段階の層から
+                # 点の中心がはみ出さないようにする
                 radius = max(
                     inner_radius + 0.15,
                     min(
@@ -528,6 +531,7 @@ def development_page():
         if not 1 <= stage <= count:
             continue
 
+        # Excelの観測回数をそのまま使用
         count_points = max(
             0,
             int(record["count"])
@@ -667,6 +671,7 @@ def development_page():
 
                 grouped_peers[stage] = []
 
+            # 比較児は1人につき1点
             grouped_peers[stage].append(record)
 
         # 発達段階ごとに比較児の集団を作る
@@ -725,6 +730,36 @@ def development_page():
 
                 name="同月齢の子ども"
             )
+        )
+
+    # -------------------------
+    # 描画点数の確認（確認用）
+    # -------------------------
+
+    today_point_count = sum(
+        1 for color in point_colors
+        if color == "#E68AA3"
+    )
+
+    past_point_count = sum(
+        1 for color in point_colors
+        if color == "#769BC8"
+    )
+
+    st.caption(
+        f"確認用：今日の点数 {today_point_count}点"
+    )
+
+    if display_mode == "時系列":
+
+        st.caption(
+            f"確認用：過去の点数 {past_point_count}点"
+        )
+
+    if display_mode == "同月齢":
+
+        st.caption(
+            f"確認用：比較児の点数 {len(same_age_x)}点"
         )
 
     # 拡大・縮小の倍率を保存
