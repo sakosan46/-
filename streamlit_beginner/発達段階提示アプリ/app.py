@@ -659,7 +659,7 @@ def development_page():
         )
     )
 
-    # -------------------------
+       # -------------------------
     # 同月齢の子どもの点を追加
     # -------------------------
 
@@ -684,8 +684,16 @@ def development_page():
 
                 grouped_peers[stage] = []
 
-            # 比較児は1人につき1点
-            grouped_peers[stage].append(record)
+            # Excelの観測回数をそのまま使用
+            count_points = max(
+                0,
+                int(record["count"])
+            )
+
+            # 比較児も観測回数分の点を作成
+            for j in range(count_points):
+
+                grouped_peers[stage].append(record)
 
         # 発達段階ごとに比較児の集団を作る
         for stage, peer_records in grouped_peers.items():
@@ -744,7 +752,7 @@ def development_page():
                 name="同月齢の子ども"
             )
         )
-
+        
     # -------------------------
     # 描画点数の確認（確認用）
     # -------------------------
