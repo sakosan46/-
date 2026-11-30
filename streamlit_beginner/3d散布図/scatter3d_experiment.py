@@ -4,6 +4,7 @@ import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
+
 PATTERN = 2
 
 st.set_page_config(
@@ -27,19 +28,51 @@ STAGE_MAX = {
     "ぬいぐるみ": 3
 }
 
+
+# ========================================
 # 点の色
+# ========================================
+
 TODAY_COLOR = "#FF0000"
 PAST_COLOR = "#769BC8"
 PEER_COLOR = "#A9B0B8"
 
-# 点の大きさ・配置
-POINT_SIZE = 4
-JITTER_X = 0.35
-JITTER_Y = 0.40
 
+# ========================================
+# 点の大きさ・配置
+# ========================================
+
+POINT_SIZE = 2
+
+# 月齢方向のずれ
+JITTER_X = 0.45
+
+# 識別番号方向のずれ
+JITTER_Y = 0.48
+
+# 発達段階方向のずれ
+JITTER_Z = 0.20
+
+# 対象児の点の不透明度
+TARGET_OPACITY = 0.75
+
+# 比較児の点の不透明度
+PEER_OPACITY = 0.25
+
+# 同月齢児を強調するときの不透明度
+SAME_AGE_OPACITY = 0.8
+
+
+# ========================================
 # 初期視点
+# ========================================
+
 CAMERA = dict(
-    eye=dict(x=1.7, y=-1.7, z=0.9)
+    eye=dict(
+        x=1.7,
+        y=-1.7,
+        z=0.9
+    )
 )
 
 
@@ -48,6 +81,7 @@ CAMERA = dict(
 # ========================================
 
 def calculate_age(dates, birthdays):
+
     return (
         (dates.dt.year - birthdays.dt.year) * 12
         + dates.dt.month
@@ -83,6 +117,7 @@ if not EXCEL_PATH.exists():
     )
 
     st.stop()
+
 
 try:
 
@@ -122,7 +157,9 @@ if (
     or not required_children.issubset(children.columns)
 ):
 
-    st.error("Excelの列名を確認してください。")
+    st.error(
+        "Excelの列名を確認してください。"
+    )
 
     st.stop()
 
@@ -137,6 +174,7 @@ for frame in (df, children):
         frame["識別番号"],
         errors="coerce"
     )
+
 
 df["観測日"] = pd.to_datetime(
     df["観測日"],
@@ -165,7 +203,9 @@ df["観測回数"] = (
 
 children = (
     children
-    .dropna(subset=["識別番号", "誕生年月"])
+    .dropna(
+        subset=["識別番号", "誕生年月"]
+    )
     .drop_duplicates("識別番号")
     .copy()
 )
@@ -186,7 +226,10 @@ for frame in (df, children):
 # ========================================
 
 children["現在月齢"] = calculate_age(
-    pd.Series(TODAY, index=children.index),
+    pd.Series(
+        TODAY,
+        index=children.index
+    ),
     children["誕生年月"]
 )
 
@@ -203,7 +246,9 @@ all_ids = sorted(
 )
 
 df = df.merge(
-    children[["識別番号", "誕生年月"]],
+    children[
+        ["識別番号", "誕生年月"]
+    ],
     on="識別番号",
     how="left"
 )
@@ -258,7 +303,9 @@ def get_display_data(
 
         past_date = (
             TODAY
-            - pd.DateOffset(months=months_before)
+            - pd.DateOffset(
+                months=months_before
+            )
         )
 
         target_past = valid.loc[
@@ -331,12 +378,14 @@ def get_display_data(
 
 def spread_points(source):
 
+    # 観測回数と同じ数だけ点を作成
     expanded = source.loc[
         source.index.repeat(
             source["表示点数"]
         )
     ].reset_index(drop=True)
 
+    # 同じ座標にある点を分類
     groups = [
         "識別番号",
         "観測日",
@@ -344,41 +393,83 @@ def spread_points(source):
         "発達段階"
     ]
 
+    # 集団内での点の番号
     expanded["点番号"] = (
-        expanded.groupby(groups).cumcount()
+        expanded.groupby(groups)
+        .cumcount()
     )
 
+    # 集団内の点の総数
     expanded["点数"] = (
         expanded.groupby(groups)["点番号"]
         .transform("count")
     )
 
-    angle = (
-        2 * np.pi
-        * expanded["点番号"]
-        / expanded["点数"].clip(lower=1)
+    # 黄金角を利用して点を分散
+    golden_angle = np.pi * (
+        3 - np.sqrt(5)
     )
 
+    angle = (
+        expanded["点番号"]
+        * golden_angle
+    )
+
+    # 点の位置を0～1の範囲で計算
+    fraction = (
+        expanded["点番号"] + 0.5
+    ) / expanded["点数"].clip(lower=1)
+
+    # 立体的に点を分散させる
+    z_direction = 1 - 2 * fraction
+
+    xy_radius = np.sqrt(
+        np.maximum(
+            0,
+            1 - z_direction ** 2
+        )
+    )
+
+    # 点数に応じて配置範囲を調整
+    spread_scale = np.clip(
+        np.cbrt(
+            expanded["点数"] / 15
+        ),
+        0.4,
+        1.0
+    )
+
+    # 1点の場合は元の座標に表示
+    spread_scale = np.where(
+        expanded["点数"] > 1,
+        spread_scale,
+        0
+    )
+
+    # 月齢方向に点を分散
     expanded["表示月齢"] = (
         expanded["月齢"]
-        + np.where(
-            expanded["点数"] > 1,
-            JITTER_X,
-            0
-        ) * np.cos(angle)
+        + JITTER_X
+        * spread_scale
+        * xy_radius
+        * np.cos(angle)
     )
 
+    # 識別番号方向に点を分散
     expanded["表示識別番号"] = (
         expanded["識別番号"]
-        + np.where(
-            expanded["点数"] > 1,
-            JITTER_Y,
-            0
-        ) * np.sin(angle)
+        + JITTER_Y
+        * spread_scale
+        * xy_radius
+        * np.sin(angle)
     )
 
+    # 発達段階方向にも少しだけ分散
     expanded["表示発達段階"] = (
         expanded["発達段階"].astype(float)
+        + JITTER_Z
+        * spread_scale
+        * z_direction
     )
 
     return expanded
@@ -420,27 +511,36 @@ def make_figure(
 
         fig.add_trace(
             go.Scatter3d(
+
                 x=data["表示月齢"],
                 y=data["表示識別番号"],
                 z=data["表示発達段階"],
+
                 mode="markers",
+
                 name=name,
 
                 marker=dict(
                     size=POINT_SIZE,
                     color=color,
-                    opacity=opacity
+                    opacity=opacity,
+                    line=dict(
+                        width=0
+                    )
                 ),
 
+                # 表示用の座標ではなく
+                # 元のデータを詳細情報に使用
                 customdata=np.column_stack([
                     data["識別番号"],
-                    data["月齢"]
+                    data["月齢"],
+                    data["発達段階"]
                 ]),
 
                 hovertemplate=(
-                    "識別番号：%{customdata[0]}<br>"
-                    "月齢：%{customdata[1]}<br>"
-                    "段階：%{z:.0f}"
+                    "識別番号：%{customdata[0]:.0f}<br>"
+                    "月齢：%{customdata[1]:.0f}<br>"
+                    "段階：%{customdata[2]:.0f}"
                     "<extra></extra>"
                 )
             )
@@ -459,7 +559,7 @@ def make_figure(
             ],
             "背景の比較児",
             PEER_COLOR,
-            0.25
+            PEER_OPACITY
         )
 
         # 42か月時点の比較児を強調
@@ -469,7 +569,7 @@ def make_figure(
             ],
             "同月齢の比較児",
             PEER_COLOR,
-            0.8
+            SAME_AGE_OPACITY
         )
 
     else:
@@ -479,7 +579,7 @@ def make_figure(
             peers,
             "背景の比較児",
             PEER_COLOR,
-            0.25
+            PEER_OPACITY
         )
 
     # ====================================
@@ -493,7 +593,7 @@ def make_figure(
         ],
         f"{months_before}か月前",
         PAST_COLOR,
-        1
+        TARGET_OPACITY
     )
 
     # ====================================
@@ -509,14 +609,18 @@ def make_figure(
         if display_mode == "時系列"
         else "対象児",
         TODAY_COLOR,
-        1
+        TARGET_OPACITY
     )
 
+    # ====================================
     # 軸・目盛り・視点の設定
+    # ====================================
+
     fig.update_layout(
 
         scene=dict(
 
+            # X軸：月齢
             xaxis=dict(
                 title="月齢",
                 range=[32, 43],
@@ -524,6 +628,7 @@ def make_figure(
                 tickvals=AGE_POINTS
             ),
 
+            # Y軸：識別番号
             yaxis=dict(
                 title="識別番号",
                 range=[
@@ -537,6 +642,7 @@ def make_figure(
                 ]
             ),
 
+            # Z軸：発達段階
             zaxis=dict(
                 title="発達段階",
                 range=[
@@ -552,7 +658,15 @@ def make_figure(
                 )
             ),
 
-            aspectmode="cube",
+            # 軸の表示比率を調整
+            aspectmode="manual",
+
+            aspectratio=dict(
+                x=1.2,
+                y=1.5,
+                z=1.0
+            ),
+
             camera=CAMERA
         ),
 
@@ -587,13 +701,21 @@ st.caption(
 
 toy = st.segmented_control(
     "おもちゃを選択",
-    ["ボール", "お絵描き", "ぬいぐるみ"],
+    [
+        "ボール",
+        "お絵描き",
+        "ぬいぐるみ"
+    ],
     default="ボール"
 ) or "ボール"
 
 display_mode = st.segmented_control(
     "表示する情報",
-    ["現在", "時系列", "同月齢"],
+    [
+        "現在",
+        "時系列",
+        "同月齢"
+    ],
     default="現在"
 ) or "現在"
 
@@ -621,7 +743,9 @@ if display_mode == "時系列":
 
 past_date = (
     TODAY
-    - pd.DateOffset(months=months_before)
+    - pd.DateOffset(
+        months=months_before
+    )
 )
 
 st.subheader(
@@ -707,4 +831,9 @@ if display_mode == "同月齢":
 
 st.caption(
     "ドラッグで3D散布図を回転できます。"
+)
+
+st.caption(
+    "点の重なりを軽減するため、"
+    "表示位置をわずかにずらしています。"
 )
