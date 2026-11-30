@@ -22,9 +22,7 @@ st.title("遊びの発達状況（3D散布図）")
 EXCEL_PATH = Path(__file__).resolve().parent / "デモデータ.xlsx"
 
 TODAY = pd.Timestamp("2026-09-23")
-
 TARGET_ID = 16
-
 MIN_AGE = 42
 
 AGE_POINTS = [33, 36, 39, 41, 42]
@@ -41,9 +39,7 @@ STAGE_MAX = {
 # ========================================
 
 TODAY_COLOR = "#FF0000"
-
 PAST_COLOR = "#769BC8"
-
 PEER_COLOR = "#A9B0B8"
 
 
@@ -81,7 +77,6 @@ CAMERA = dict(
         y=-2.0,
         z=0.8
     ),
-
     projection=dict(
         type="orthographic"
     )
@@ -391,12 +386,12 @@ def get_display_data(
         ignore_index=True
     )
 
-    # 対象児、比較児は観測回数分の点
+    # ====================================
+    # 対象児・比較児ともに
+    # 観測回数分の点を表示する
+    # ====================================
 
-   result["表示点数"] = (
-    result["観測回数"].astype(int)
-)
-    ).astype(int)
+    result["表示点数"] = result["観測回数"].astype(int)
 
     return result
 
@@ -580,7 +575,6 @@ def make_figure(
                     size=point_size,
                     color=color,
                     opacity=opacity,
-
                     line=dict(
                         width=0
                     )
@@ -628,13 +622,9 @@ def make_figure(
                 target["観測日"].dt.normalize()
                 < TODAY
             ],
-
             f"{months_before}か月前",
-
             PAST_COLOR,
-
             TARGET_OPACITY,
-
             POINT_SIZE
         )
 
@@ -647,15 +637,11 @@ def make_figure(
             target["観測日"].dt.normalize()
             == TODAY
         ],
-
         "現在"
         if display_mode == "時系列"
         else "対象児",
-
         TODAY_COLOR,
-
         TARGET_OPACITY,
-
         POINT_SIZE
     )
 
@@ -672,22 +658,15 @@ def make_figure(
             # ----------------------------
 
             xaxis=dict(
-
                 title="月齢",
-
                 range=x_range,
-
                 tickmode="array",
-
                 tickvals=x_ticks,
-
                 ticktext=[
                     str(age)
                     for age in x_ticks
                 ],
-
                 showgrid=True,
-
                 zeroline=False
             ),
 
@@ -696,23 +675,17 @@ def make_figure(
             # ----------------------------
 
             yaxis=dict(
-
                 title="識別番号",
-
                 range=[
                     0.5,
                     max(all_ids) + 0.5
                 ],
-
                 tickmode="array",
-
                 tickvals=[
                     1, 5, 10, 15,
                     16, 20, 25, 30
                 ],
-
                 showgrid=True,
-
                 zeroline=False
             ),
 
@@ -721,25 +694,19 @@ def make_figure(
             # ----------------------------
 
             zaxis=dict(
-
                 title="発達段階",
-
                 range=[
                     0.5,
                     STAGE_MAX[toy] + 0.5
                 ],
-
                 tickmode="array",
-
                 tickvals=list(
                     range(
                         1,
                         STAGE_MAX[toy] + 1
                     )
                 ),
-
                 showgrid=True,
-
                 zeroline=False
             ),
 
@@ -885,11 +852,8 @@ else:
 
     st.plotly_chart(
         fig,
-
         use_container_width=True,
-
         key=f"scatter_{toy}_{display_mode}_{months_before}",
-
         config={
             "displayModeBar": False,
             "scrollZoom": False
