@@ -391,13 +391,11 @@ def get_display_data(
         ignore_index=True
     )
 
-    # 対象児は観測回数分の点
-    # 比較児は1人につき1点
+    # 対象児、比較児は観測回数分の点
 
-    result["表示点数"] = np.where(
-        result["識別番号"] == TARGET_ID,
-        result["観測回数"],
-        1
+   result["表示点数"] = (
+    result["観測回数"].astype(int)
+)
     ).astype(int)
 
     return result
