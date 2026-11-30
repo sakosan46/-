@@ -373,7 +373,7 @@ def development_page():
     # 雲のような点の配置を作る関数
     # -------------------------
 
-       def create_cloud_positions(stage, number, group):
+    def create_cloud_positions(stage, number, group):
 
         if number <= 0:
             return []
