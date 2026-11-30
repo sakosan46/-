@@ -387,11 +387,16 @@ def get_display_data(
     )
 
     # ====================================
-    # 対象児・比較児ともに
-    # 観測回数分の点を表示する
+    # 表示点数の設定
+    # 対象児は観測回数分の点
+    # 比較児は1人につき1点
     # ====================================
 
-    result["表示点数"] = result["観測回数"].astype(int)
+    result["表示点数"] = np.where(
+        result["識別番号"] == TARGET_ID,
+        result["観測回数"],
+        1
+    ).astype(int)
 
     return result
 
@@ -402,7 +407,7 @@ def get_display_data(
 
 def spread_points(source):
 
-    # 観測回数と同じ数だけ点を作成
+    # 表示点数と同じ数だけ点を作成
 
     expanded = source.loc[
         source.index.repeat(
@@ -601,6 +606,8 @@ def make_figure(
     # 同月齢児の表示：グレー
     # ====================================
 
+    # 同月齢の場合のみ比較児を表示
+
     if display_mode == "同月齢":
 
         add_points(
@@ -622,9 +629,13 @@ def make_figure(
                 target["観測日"].dt.normalize()
                 < TODAY
             ],
+
             f"{months_before}か月前",
+
             PAST_COLOR,
+
             TARGET_OPACITY,
+
             POINT_SIZE
         )
 
@@ -637,11 +648,15 @@ def make_figure(
             target["観測日"].dt.normalize()
             == TODAY
         ],
+
         "現在"
         if display_mode == "時系列"
         else "対象児",
+
         TODAY_COLOR,
+
         TARGET_OPACITY,
+
         POINT_SIZE
     )
 
@@ -852,8 +867,11 @@ else:
 
     st.plotly_chart(
         fig,
+
         use_container_width=True,
+
         key=f"scatter_{toy}_{display_mode}_{months_before}",
+
         config={
             "displayModeBar": False,
             "scrollZoom": False
