@@ -373,7 +373,7 @@ def development_page():
     # 雲のような点の配置を作る関数
     # -------------------------
 
-    def create_cloud_positions(stage, number, group):
+       def create_cloud_positions(stage, number, group):
 
         if number <= 0:
             return []
@@ -385,27 +385,9 @@ def development_page():
         # 円の層の中央付近
         center_radius = stage - 0.5
 
-        # 発達段階ごとの中心角度
-        center_angle = math.radians(
+        # 発達段階ごとの基準角度
+        base_angle = math.radians(
             stage_center_angles.get(stage, 90)
-        )
-
-        # 過去・同月齢児の集団は
-        # 今日の集団から離れた位置に配置
-        if group in ["past", "peer"]:
-            center_angle += GROUP_ANGLE_OFFSET
-
-            # 内側の層では集団をさらに離す
-            if stage == 1:
-                center_angle += 0.70
-
-        # 集団の中心座標
-        center_x = center_radius * math.cos(
-            center_angle
-        )
-
-        center_y = center_radius * math.sin(
-            center_angle
         )
 
         # 点の位置を固定するための乱数
@@ -419,113 +401,232 @@ def development_page():
             group_seeds[group] + stage * 1000
         )
 
-        positions = []
+        # ====================================
+        # 集団の数を設定
+        # ====================================
 
-        # 点が1つの場合
-        if number == 1:
-            return [(center_x, center_y)]
+        if display_mode == "同月齢" and group == "peer":
 
-        # 点数に応じて集団の大きさを変更
-        cloud_radius = min(
-            CLOUD_MAX_RADIUS,
-            CLOUD_BASE_RADIUS * math.sqrt(number / 4)
-        )
-
-        # 内側の層では配置範囲を調整
-        if stage == 1:
-            cloud_radius = min(
-                cloud_radius,
-                0.48
+            # 約15点ごとに集団を分ける
+            # 最大5つの集団を作る
+            cluster_count = min(
+                5,
+                max(
+                    1,
+                    math.ceil(number / 15)
+                )
             )
 
-        # -------------------------
-        # 集団の中心から上下左右に点を配置
-        # -------------------------
+        else:
 
-        for i in range(number):
+            # 現在・時系列・対象児は1つの集団
+            cluster_count = 1
 
-            best_position = None
-            best_score = -float("inf")
+        # ====================================
+        # 各集団の中心角度を設定
+        # ====================================
 
-            # 重なりにくい位置を探す
-            for attempt in range(500):
+        if display_mode == "同月齢" and group == "peer":
 
-                # 中心からの距離
-                distance = (
-                    cloud_radius
-                    * math.sqrt(rng.random())
+            # 対象児の集団を避ける
+            start_angle = base_angle + 1.40
+            end_angle = base_angle + 2 * math.pi - 1.40
+
+            if cluster_count == 1:
+
+                cluster_angles = [
+                    start_angle
+                ]
+
+            else:
+
+                cluster_angles = [
+                    start_angle
+                    + (end_angle - start_angle)
+                    * i / (cluster_count - 1)
+
+                    for i in range(cluster_count)
+                ]
+
+        else:
+
+            center_angle = base_angle
+
+            if group in ["past", "peer"]:
+
+                center_angle += GROUP_ANGLE_OFFSET
+
+                if stage == 1:
+                    center_angle += 0.70
+
+            cluster_angles = [
+                center_angle
+            ]
+
+        # ====================================
+        # 各集団に点数を均等に割り振る
+        # ====================================
+
+        cluster_sizes = [
+            number // cluster_count
+            + (1 if i < number % cluster_count else 0)
+
+            for i in range(cluster_count)
+        ]
+
+        positions = []
+
+        # ====================================
+        # 集団ごとに点を配置
+        # ====================================
+
+        for cluster_index in range(cluster_count):
+
+            cluster_number = cluster_sizes[
+                cluster_index
+            ]
+
+            center_angle = cluster_angles[
+                cluster_index
+            ]
+
+            # 集団の中心座標
+            center_x = center_radius * math.cos(
+                center_angle
+            )
+
+            center_y = center_radius * math.sin(
+                center_angle
+            )
+
+            # 集団の大きさ
+            cloud_radius = min(
+                CLOUD_MAX_RADIUS,
+                CLOUD_BASE_RADIUS
+                * math.sqrt(cluster_number / 4)
+            )
+
+            # 同月齢の比較児は集団を少し広げる
+            if (
+                display_mode == "同月齢"
+                and group == "peer"
+            ):
+
+                cloud_radius = min(
+                    0.85,
+                    0.60
+                    * math.sqrt(cluster_number / 4)
                 )
 
-                # 中心からの方向
-                angle = rng.uniform(
-                    0,
-                    2 * math.pi
+            # 内側の層では配置範囲を調整
+            if stage == 1:
+
+                cloud_radius = min(
+                    cloud_radius,
+                    0.48
                 )
 
-                # 集団の中心を基準に配置
-                x = (
-                    center_x
-                    + distance * math.cos(angle)
+            # 点が1つだけの場合
+            if cluster_number == 1:
+
+                positions.append(
+                    (center_x, center_y)
                 )
 
-                y = (
-                    center_y
-                    + distance * math.sin(angle)
+                continue
+
+            # =================================
+            # 集団内の点を配置
+            # =================================
+
+            for i in range(cluster_number):
+
+                best_position = None
+                best_score = -float("inf")
+
+                # 重なりにくい位置を探す
+                for attempt in range(500):
+
+                    distance = (
+                        cloud_radius
+                        * math.sqrt(rng.random())
+                    )
+
+                    angle = rng.uniform(
+                        0,
+                        2 * math.pi
+                    )
+
+                    x = (
+                        center_x
+                        + distance * math.cos(angle)
+                    )
+
+                    y = (
+                        center_y
+                        + distance * math.sin(angle)
+                    )
+
+                    radius = math.hypot(x, y)
+
+                    # 発達段階の層から
+                    # はみ出さないようにする
+                    if not (
+                        inner_radius + 0.12
+                        <= radius
+                        <= outer_radius - 0.12
+                    ):
+                        continue
+
+                    # 最初の点
+                    if not positions:
+
+                        best_position = (x, y)
+                        break
+
+                    # すでに配置されたすべての点との距離
+                    nearest_distance = min(
+                        math.hypot(
+                            x - px,
+                            y - py
+                        )
+
+                        for px, py in positions
+                    )
+
+                    # 重なりにくく、
+                    # 集団の中心に近い位置を優先
+                    score = (
+                        nearest_distance
+                        - distance * 0.12
+                    )
+
+                    if score > best_score:
+
+                        best_score = score
+                        best_position = (x, y)
+
+                    # 十分な間隔があれば配置
+                    if (
+                        nearest_distance
+                        >= MIN_POINT_DISTANCE
+                    ):
+
+                        best_position = (x, y)
+                        break
+
+                # 有効な候補が見つからなかった場合
+                if best_position is None:
+
+                    best_position = (
+                        center_x,
+                        center_y
+                    )
+
+                # 点を追加
+                positions.append(
+                    best_position
                 )
-
-                # 円全体の中心からの距離
-                radius = math.hypot(x, y)
-
-                # 発達段階の層から
-                # はみ出す候補は使用しない
-                if not (
-                    inner_radius + 0.12
-                    <= radius
-                    <= outer_radius - 0.12
-                ):
-                    continue
-
-                # 最初の点
-                if not positions:
-
-                    best_position = (x, y)
-                    break
-
-                # すでに配置された点との距離
-                nearest_distance = min(
-                    math.hypot(x - px, y - py)
-                    for px, py in positions
-                )
-
-                # 集団の中心から離れすぎないようにする
-                score = (
-                    nearest_distance
-                    - distance * 0.12
-                )
-
-                # 重なりにくく、
-                # 中心に近い候補を保存
-                if score > best_score:
-
-                    best_score = score
-                    best_position = (x, y)
-
-                # 十分な間隔がある場合は配置
-                if nearest_distance >= MIN_POINT_DISTANCE:
-
-                    best_position = (x, y)
-                    break
-
-            # 有効な候補が見つからなかった場合
-            if best_position is None:
-
-                best_position = (
-                    center_x,
-                    center_y
-                )
-
-            # 観測回数分の点を必ず追加
-            positions.append(best_position)
 
         return positions
 
