@@ -771,7 +771,7 @@ def development_page():
         same_age_text = []
         same_age_ids = []
 
-        # 発達段階ごとに比較児を分類
+               # 発達段階ごとに比較児を分類
         grouped_peers = {}
 
         for record in same_age_records:
@@ -785,16 +785,8 @@ def development_page():
 
                 grouped_peers[stage] = []
 
-            # Excelの観測回数をそのまま使用
-            count_points = max(
-                0,
-                int(record["count"])
-            )
-
-            # 比較児も観測回数分の点を作成
-            for j in range(count_points):
-
-                grouped_peers[stage].append(record)
+            # 比較児は1人につき1点
+            grouped_peers[stage].append(record)
 
         # 発達段階ごとに比較児の集団を作る
         for stage, peer_records in grouped_peers.items():
