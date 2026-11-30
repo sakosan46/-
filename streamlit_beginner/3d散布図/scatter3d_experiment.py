@@ -5,7 +5,7 @@ import plotly.graph_objects as go
 import streamlit as st
 
 
-PATTERN = 2
+PATTERN = 1
 
 st.set_page_config(
     page_title="先行研究の3D散布図",
@@ -56,10 +56,7 @@ JITTER_Z = 0.20
 # 対象児の点の不透明度
 TARGET_OPACITY = 0.75
 
-# 比較児の点の不透明度
-PEER_OPACITY = 0.25
-
-# 同月齢児を強調するときの不透明度
+# 同月齢児の点の不透明度
 SAME_AGE_OPACITY = 0.8
 
 
@@ -298,7 +295,10 @@ def get_display_data(
 
     parts = [target_today]
 
-    # 時系列の場合は過去の記録を追加
+    # ====================================
+    # 時系列の場合
+    # ====================================
+
     if display_mode == "時系列":
 
         past_date = (
@@ -318,51 +318,59 @@ def get_display_data(
 
         parts.append(target_past)
 
-    # パターン②
-    # どの表示モードでも比較児の各月齢を表示
-    ages = AGE_POINTS
+    # ====================================
+    # 同月齢の場合
+    # ====================================
 
-    peers = valid.loc[
-        valid["識別番号"].isin(
-            eligible_peer_ids
+    # パターン①では同月齢を選択した場合のみ
+    # 比較児の点を追加する
+
+    if display_mode == "同月齢":
+
+        peers = valid.loc[
+            valid["識別番号"].isin(
+                eligible_peer_ids
+            )
+            & (valid["月齢"] == MIN_AGE)
+        ].copy()
+
+        peers["元の行順"] = peers.index
+
+        # 比較児1人につき
+        # 42か月時点の最新の記録を1件抽出
+
+        peers = (
+            peers.sort_values(
+                [
+                    "識別番号",
+                    "月齢",
+                    "観測日",
+                    "観測回数",
+                    "元の行順"
+                ],
+                ascending=[
+                    True,
+                    True,
+                    False,
+                    False,
+                    True
+                ]
+            )
+            .drop_duplicates(
+                ["識別番号", "月齢"]
+            )
         )
-        & valid["月齢"].isin(ages)
-    ].copy()
 
-    peers["元の行順"] = peers.index
+        parts.append(peers)
 
-    # 1人・1月齢につき最新の記録を1件抽出
-    peers = (
-        peers.sort_values(
-            [
-                "識別番号",
-                "月齢",
-                "観測日",
-                "観測回数",
-                "元の行順"
-            ],
-            ascending=[
-                True,
-                True,
-                False,
-                False,
-                True
-            ]
-        )
-        .drop_duplicates(
-            ["識別番号", "月齢"]
-        )
-    )
-
-    parts.append(peers)
-
+    # 表示するデータを結合
     result = pd.concat(
         parts,
         ignore_index=True
     )
 
     # 対象児は観測回数分の点
-    # 比較児は1人・1月齢につき1点
+    # 比較児は1人につき1点
     result["表示点数"] = np.where(
         result["識別番号"] == TARGET_ID,
         result["観測回数"],
@@ -499,6 +507,10 @@ def make_figure(
         expanded["識別番号"] == TARGET_ID
     ]
 
+    # ====================================
+    # 点を追加する関数
+    # ====================================
+
     def add_points(
         data,
         name,
@@ -529,7 +541,6 @@ def make_figure(
                     )
                 ),
 
-                # 表示用の座標ではなく
                 # 元のデータを詳細情報に使用
                 customdata=np.column_stack([
                     data["識別番号"],
@@ -547,54 +558,35 @@ def make_figure(
         )
 
     # ====================================
-    # 比較児の表示
+    # 同月齢児の表示：グレー
     # ====================================
+
+    # パターン①では同月齢の場合のみ表示
 
     if display_mode == "同月齢":
 
-        # 42か月以外の比較児は薄いグレー
         add_points(
-            peers.loc[
-                peers["月齢"] != MIN_AGE
-            ],
-            "背景の比較児",
-            PEER_COLOR,
-            PEER_OPACITY
-        )
-
-        # 42か月時点の比較児を強調
-        add_points(
-            peers.loc[
-                peers["月齢"] == MIN_AGE
-            ],
+            peers,
             "同月齢の比較児",
             PEER_COLOR,
             SAME_AGE_OPACITY
-        )
-
-    else:
-
-        # 現在・時系列では全比較児を薄く表示
-        add_points(
-            peers,
-            "背景の比較児",
-            PEER_COLOR,
-            PEER_OPACITY
         )
 
     # ====================================
     # 対象児の過去：青
     # ====================================
 
-    add_points(
-        target.loc[
-            target["観測日"].dt.normalize()
-            < TODAY
-        ],
-        f"{months_before}か月前",
-        PAST_COLOR,
-        TARGET_OPACITY
-    )
+    if display_mode == "時系列":
+
+        add_points(
+            target.loc[
+                target["観測日"].dt.normalize()
+                < TODAY
+            ],
+            f"{months_before}か月前",
+            PAST_COLOR,
+            TARGET_OPACITY
+        )
 
     # ====================================
     # 対象児の現在：赤
@@ -696,7 +688,7 @@ def make_figure(
 # ========================================
 
 st.caption(
-    "パターン②：比較児の各月齢を常に表示"
+    "パターン①：提案手法と表示点数を統一"
 )
 
 toy = st.segmented_control(
@@ -817,16 +809,8 @@ elif display_mode == "同月齢":
         "発達の進み方には個人差があります。"
     )
 
-st.caption(
-    "グレー：比較児の"
-    "33・36・39・41・42か月時点の記録"
-)
-
-if display_mode == "同月齢":
-
     st.caption(
-        "濃いグレー：42か月時点／"
-        "薄いグレー：その他の月齢"
+        "グレー：同月齢の子どもの記録"
     )
 
 st.caption(
