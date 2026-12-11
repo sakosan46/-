@@ -488,7 +488,7 @@ def make_figure(
     toy,
     display_mode,
     months_before,
-    height=380
+    height=420
 ):
 
     fig = go.Figure()
