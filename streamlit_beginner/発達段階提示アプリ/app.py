@@ -1116,6 +1116,11 @@ def record_detail_page():
         ).get(
             int(record["stage"]), ""
         )
+
+     # 遊び方・動作の説明を表示
+        if description:
+            st.markdown("**遊び方・動作の説明**")
+            st.write(description)
             
     st.divider()
 
