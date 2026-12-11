@@ -363,8 +363,8 @@ def development_page():
     # 点の配置・大きさの設定
     # -------------------------
 
-    TARGET_POINT_SIZE = 8
-    PEER_POINT_SIZE = 7
+    TARGET_POINT_SIZE = 13
+    PEER_POINT_SIZE = 12
     POINT_LINE_WIDTH = 0.5
 
     # 点の集団の大きさ
@@ -758,7 +758,7 @@ def development_page():
             marker=dict(
                 size=TARGET_POINT_SIZE,
                 color=point_colors,
-                opacity=1.0,
+                opacity=0.5,
 
                 line=dict(
                     color="white",
@@ -840,7 +840,7 @@ def development_page():
                 marker=dict(
                     size=PEER_POINT_SIZE,
                     color="#A9B0B8",
-                    opacity=1.0,
+                    opacity=0.5,
 
                     line=dict(
                         color="white",
