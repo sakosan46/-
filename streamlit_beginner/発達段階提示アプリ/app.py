@@ -749,12 +749,8 @@ def development_page():
                 )
             ),
 
-            text=hover_text,
             customdata=custom_ids,
-
-            hovertemplate=(
-                "%{text}<extra></extra>"
-            ),
+            hoverinfo="none",
 
             name="遊びの記録"
         )
@@ -835,12 +831,8 @@ def development_page():
                     )
                 ),
 
-                text=same_age_text,
-                customdata=same_age_ids,
-
-                hovertemplate=(
-                    "%{text}<extra></extra>"
-                ),
+            　　customdata=same_age_ids,
+                hoverinfo="none",
 
                 name="同月齢の子ども"
             )
@@ -1049,6 +1041,32 @@ def development_page():
         )
 
 # -------------------------
+# おもちゃごとの遊び方・動作の説明
+# -------------------------
+PLAY_DESCRIPTIONS = {
+    "ボール": {
+        1: "ボールを手で押し、床や地面の上を転がす動作です。",
+        2: "両手でボールを持ち、頭の上から前方に投げる動作です。",
+        3: "足を踏み出さず、片手でボールを投げる動作です。",
+        4: "ボールを持つ手と同じ側の足を踏み出して、片手で投げる動作です。",
+        5: "ボールを持つ腕を後ろに引き、反対側の足を踏み出して投げる動作です。"
+    },
+
+    "お絵描き": {
+        1: "自由に手を動かし、線やなぐり書きを描く遊び方です。",
+        2: "丸や線などの基本的な形を描いたり、組み合わせたりする遊び方です。",
+        3: "複数の丸や線などの形を組み合わせ、より複雑なまとまりのある形を描く遊び方です。",
+        4: "人や物など、具体的なものを表す絵を描く遊び方です。"
+    },
+
+    "ぬいぐるみ": {
+        1: "ぬいぐるみを振った後に叩くなどの動作を行う遊び方です。",
+        2: "ぬいぐるみに食べ物を食べさせるまねをした後、なでる遊び方です。",
+        3: "ぬいぐるみを座らせた後、食べ物を食べさせるまねをする遊び方です。"
+    }
+}
+
+# -------------------------
 # 記録詳細画面
 # -------------------------
 def record_detail_page():
@@ -1086,12 +1104,19 @@ def record_detail_page():
     # -------------------------
     st.subheader("観測記録の詳細")
 
-    with st.container(border=True):
+       with st.container(border=True):
         st.write(f"おもちゃ：{toy}")
         st.write(f"日付：{record['date']}")
         st.write(f"発達段階：段階{record['stage']}")
         st.write(f"遊びの様子：{record['comment']}")
 
+        # おもちゃと発達段階に対応する説明を取得
+        description = PLAY_DESCRIPTIONS.get(
+            toy, {}
+        ).get(
+            int(record["stage"]), ""
+        )
+            
     st.divider()
 
     # -------------------------
