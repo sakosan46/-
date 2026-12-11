@@ -38,6 +38,17 @@ if "page" not in st.session_state:
 def move_page(page_name):
     st.session_state.page = page_name
 
+# 選択解除を防ぐための関数
+def keep_selection(key, default):
+
+    if st.session_state[key] is None:
+        st.session_state[key] = st.session_state.get(
+            key + "_previous", default
+        )
+    else:
+        st.session_state[key + "_previous"] = (
+            st.session_state[key]
+        )
 
 # -------------------------
 # ホーム画面
@@ -181,11 +192,14 @@ def development_page():
     st.title("発達状況")
     st.write("遊びを通した発達の様子を確認できます。")
 
-    # おもちゃの選択
+       # おもちゃの選択
     toy = st.segmented_control(
         "おもちゃを選択",
         ["ボール", "お絵描き", "ぬいぐるみ"],
-        default="ボール"
+        default="ボール",
+        key="development_toy",
+        on_change=keep_selection,
+        args=("development_toy", "ボール")
     )
 
     stage_counts = {
@@ -196,11 +210,14 @@ def development_page():
 
     count = stage_counts[toy]
 
-    # 表示方法の切り替え
+       # 表示方法の切り替え
     display_mode = st.segmented_control(
         "表示する情報",
         ["現在", "時系列", "同月齢"],
-        default="現在"
+        default="現在",
+        key="development_mode",
+        on_change=keep_selection,
+        args=("development_mode", "現在")
     )
 
     # 時系列では、1つの選択欄で比較する月を切り替える
