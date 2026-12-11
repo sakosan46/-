@@ -1189,7 +1189,7 @@ def record_detail_page():
         st.write(f"日付：{record['date']}")
         st.write(f"発達段階：段階{record['stage']}")
         st.write(f"遊びの様子：{record['comment']}")
-        
+        st.write(description)
 
         # おもちゃと発達段階に対応する説明を取得
         description = PLAY_DESCRIPTIONS.get(
@@ -1198,9 +1198,8 @@ def record_detail_page():
             int(record["stage"]), ""
         )
 
-     # 遊び方・動作の説明を表示
-    if description:
-            st.write(description)
+   
+            
 
     # 観測時の月齢を取得
     _, children_df = load_demo_data(
