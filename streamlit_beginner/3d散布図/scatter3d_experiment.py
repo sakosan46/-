@@ -488,7 +488,7 @@ def make_figure(
     toy,
     display_mode,
     months_before,
-    height=700
+    height=380
 ):
 
     fig = go.Figure()
@@ -659,14 +659,6 @@ def make_figure(
                 x=[0.12, 0.88],
                 y=[0.08, 0.92]
             ),
-            
-    def make_figure(
-    source,
-    toy,
-    display_mode,
-    months_before,
-    height=380
-　　):
 
             # ----------------------------
             # X軸：月齢
