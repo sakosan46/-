@@ -852,21 +852,6 @@ def development_page():
         if color == "#769BC8"
     )
 
-    st.caption(
-        f"確認用：今日の点数 {today_point_count}点"
-    )
-
-    if display_mode == "時系列":
-
-        st.caption(
-            f"確認用：過去の点数 {past_point_count}点"
-        )
-
-    if display_mode == "同月齢":
-
-        st.caption(
-            f"確認用：比較児の点数 {len(same_age_x)}点"
-        )
 
     # 拡大・縮小の倍率を保存
     if "circle_zoom" not in st.session_state:
@@ -970,10 +955,7 @@ def development_page():
             "editable": False
         }
     )
-    st.caption(
-        "円の層は発達段階を、点は遊びの記録を表しています。"
-    )
-
+    
     # 点が選択された場合
     selected_points = event.selection.points
 
@@ -1019,7 +1001,7 @@ def development_page():
         )
 
         st.info(
-            f"今日と{months_before}か月前に見られた遊びの動作を、"
+            f"今日と{months_before}か月前に見られた遊びの発達状況を、"
             "点の色で区別して表示しています。"
         )
 
@@ -1036,8 +1018,8 @@ def development_page():
         )
 
         st.info(
-            f"比較児{len(selected_df)}人の{target_age}か月時点の記録を表示しています。"
-            "発達の進み方には個人差があります。"
+            f"お子さんと同月齢の子どもの{target_age}か月時点の記録を、"
+            "点の色で区別して表示しています。"
         )
 
 # -------------------------
@@ -1100,9 +1082,9 @@ def record_detail_page():
         st.session_state.development_comments = {}
 
     # -------------------------
-    # 観測記録の詳細
+    # 点クリック後の詳細
     # -------------------------
-    st.subheader("観測記録の詳細")
+    st.subheader("発達状況の詳細")
 
     with st.container(border=True):
         st.write(f"おもちゃ：{toy}")
