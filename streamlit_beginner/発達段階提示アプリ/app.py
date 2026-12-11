@@ -1135,7 +1135,7 @@ def get_age_reference(toy, age):
 
     elif toy == "ぬいぐるみ":
 
-               if 7 <= age < 15:
+      if 7 <= age < 15:
             return (
                 "7～9か月頃には、段階1の"
                 "ぬいぐるみを振ったり、叩いたりするなど、"
