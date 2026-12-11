@@ -1143,7 +1143,7 @@ def get_age_reference(toy, age):
                 "見られます。"
             )
 
-        elif 15 <= age < 24:
+         elif 15 <= age < 24:
             return (
                 "15～21か月頃には、段階2の"
                 "ぬいぐるみに食べ物を食べさせたり、"
@@ -1152,7 +1152,7 @@ def get_age_reference(toy, age):
                 "見られます。"
             )
 
-        elif age >= 24:
+         elif age >= 24:
             return (
                 "24～30か月頃には、段階3の"
                 "ぬいぐるみが座ったり、"
