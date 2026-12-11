@@ -650,10 +650,23 @@ def make_figure(
     # ====================================
     # 軸・目盛り・視点の設定
     # ====================================
-
+   
     fig.update_layout(
 
         scene=dict(
+
+            domain=dict(
+                x=[0.12, 0.88],
+                y=[0.08, 0.92]
+            ),
+            
+    def make_figure(
+    source,
+    toy,
+    display_mode,
+    months_before,
+    height=380
+　　):
 
             # ----------------------------
             # X軸：月齢
