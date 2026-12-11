@@ -73,9 +73,9 @@ SAME_AGE_OPACITY = 0.8
 
 CAMERA = dict(
     eye=dict(
-        x=0.8,
-        y=-2.0,
-        z=0.8
+        x=1.5,
+        y=-2.5,
+        z=1.0
     ),
     projection=dict(
         type="orthographic"
@@ -736,8 +736,8 @@ def make_figure(
         height=height,
 
         margin=dict(
-            l=0,
-            r=0,
+            l=15,
+            r=15,
             t=0,
             b=0
         ),
