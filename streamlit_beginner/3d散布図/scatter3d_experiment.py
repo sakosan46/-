@@ -758,10 +758,6 @@ def make_figure(
 # アプリ画面
 # ========================================
 
-st.caption(
-    "パターン①：提案手法と表示点数を統一"
-)
-
 # おもちゃの選択
 
 toy = st.segmented_control(
@@ -871,7 +867,7 @@ if display_mode == "現在":
 
     st.info(
         f"今日（{TODAY:%Y/%m/%d}）の"
-        "対象児の遊びの発達状況を表示しています。"
+        "お子さんの遊びの発達状況を表示しています。"
     )
 
 elif display_mode == "時系列":
@@ -880,7 +876,7 @@ elif display_mode == "時系列":
         f"今日（{TODAY:%Y/%m/%d}）と"
         f"{months_before}か月前"
         f"（{past_date:%Y/%m/%d}）の"
-        "対象児の遊びの発達状況を表示しています。"
+        "お子さんの遊びの発達状況を表示しています。"
     )
 
 elif display_mode == "同月齢":
@@ -892,21 +888,93 @@ elif display_mode == "同月齢":
     ].nunique()
 
     st.info(
-        f"対象児と比較児{peer_count}人の"
-        f"{MIN_AGE}か月時点の記録を確認できます。"
-        "発達の進み方には個人差があります。"
+        "お子さんと同月齢児の子どもの"
+        f"{MIN_AGE}か月時点の記録を表示しています。"
     )
-
-    st.caption(
-        "グレー：同月齢の子どもの記録"
-    )
-
 
 st.caption(
     "ドラッグで3D散布図を回転できます。"
 )
 
 st.caption(
-    "点の重なりを軽減するため、"
-    "同じ座標の点を月齢方向にわずかにずらしています。"
+    "識別番号はデータをと
+# ========================================
+# 散布図の表示
+# ========================================
+
+st.subheader(
+    f"{toy}の発達状況"
+)
+
+plot_data = get_display_data(
+    toy,
+    display_mode,
+    months_before
+)
+
+if plot_data.empty:
+
+    st.info(
+        "表示できる観測データがありません。"
+    )
+
+else:
+
+    fig = make_figure(
+        plot_data,
+        toy,
+        display_mode,
+        months_before
+    )
+
+    st.plotly_chart(
+        fig,
+        use_container_width=True,
+        key=f"scatter_{toy}_{display_mode}_{months_before}",
+        config={
+            "displayModeBar": False,
+            "scrollZoom": False
+        }
+    )
+
+
+# ========================================
+# 表示内容の説明
+# ========================================
+
+if display_mode == "現在":
+
+    st.info(
+        f"今日（{TODAY:%Y/%m/%d}）の"
+        "お子さんの遊びの発達状況を表示しています。"
+    )
+
+elif display_mode == "時系列":
+
+    st.info(
+        f"今日（{TODAY:%Y/%m/%d}）と"
+        f"{months_before}か月前"
+        f"（{past_date:%Y/%m/%d}）の"
+        "お子さんの遊びの発達状況を表示しています。"
+    )
+
+elif display_mode == "同月齢":
+
+    peer_count = plot_data.loc[
+        (plot_data["識別番号"] != TARGET_ID)
+        & (plot_data["月齢"] == MIN_AGE),
+        "識別番号"
+    ].nunique()
+
+    st.info(
+        "お子さんと同月齢児の子どもの"
+        f"{MIN_AGE}か月時点の記録を表示しています。"
+    )
+
+st.caption(
+    "ドラッグで3D散布図を回転できます。"
+)
+
+st.caption(
+    "識別番号は子ども一人ひとりを見分けるための番号です。同じ番号の点は、同じ子どもの遊びの記録を表しています。"
 )
