@@ -931,28 +931,17 @@ def development_page():
         xaxis=dict(
             visible=False,
             range=[-axis_limit, axis_limit],
-            fixedrange=True
+            fixedrange=(zoom <= 1.0)
         ),
         yaxis=dict(
             visible=False,
             range=[-axis_limit, axis_limit],
             scaleanchor="x",
             scaleratio=1,
-            fixedrange=True
+            fixedrange=(zoom <= 1.0)
         ),
-        dragmode=False
-    )
-
-        # スマホでのタッチ操作を制限
-    st.markdown(
-        """
-        <style>
-        div[data-testid="stPlotlyChart"] .js-plotly-plot {
-            touch-action: none !important;
-        }
-        </style>
-        """,
-        unsafe_allow_html=True
+        dragmode="pan" if zoom > 1.0 else False,
+        uirevision=f"{toy}_{display_mode}_{zoom}_{months_before}"
     )
     
        # 円の表示と点の選択
