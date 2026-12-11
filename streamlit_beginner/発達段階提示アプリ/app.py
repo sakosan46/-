@@ -1200,7 +1200,6 @@ def record_detail_page():
 
      # 遊び方・動作の説明を表示
     if description:
-            st.markdown("**遊び方・動作の説明**")
             st.write(description)
 
     # 観測時の月齢を取得
@@ -1240,8 +1239,7 @@ def record_detail_page():
                 )
 
                 st.caption(
-                    "※ 先行研究をもとにした発達の目安です。"
-                    "発達の進み方には個人差があります。"
+                    "※発達の進み方には個人差があります。"
                 )
 
     st.divider()
