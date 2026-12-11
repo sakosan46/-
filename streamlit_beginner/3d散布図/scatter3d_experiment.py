@@ -12,8 +12,18 @@ st.set_page_config(
     layout="wide"
 )
 
-st.title("遊びの発達状況（3D散布図）")
+st.markdown("""
+<style>
+@media (max-width: 768px) {
+    .block-container {
+        padding-left: 0.5rem;
+        padding-right: 0.5rem;
+    }
+}
+</style>
+""", unsafe_allow_html=True)
 
+st.title("遊びの発達状況（3D散布図）")
 
 # ========================================
 # 基本設定
