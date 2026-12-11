@@ -665,8 +665,8 @@ def make_figure(
 
         scene=dict(
 
-            domain=dict(
-                x=[0.12, 0.88],
+        domain=dict(
+                x=[0.0, 1.0],
                 y=[0.08, 0.92]
             ),
 
