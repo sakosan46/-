@@ -1195,25 +1195,8 @@ def record_detail_page():
     # 点クリック後の詳細
     # -------------------------
     st.subheader("発達状況の詳細")
-
-      # おもちゃと発達段階に対応する説明を取得
-    description = PLAY_DESCRIPTIONS.get(
-        toy, {}
-    ).get(
-        int(record["stage"]), ""
-    )
-
-    with st.container(border=True):
-        st.write(f"おもちゃ：{toy}")
-        st.write(f"日付：{record['date']}")
-        st.write(f"発達段階：段階{record['stage']}")
-        st.write(f"遊びの様子：{record['comment']}")
-
-        # 遊び方・動作の説明を表示
-        if description:
-            st.write(description)
-
-    # 観測時の月齢を取得
+    
+       # 観測時の月齢を取得
     _, children_df = load_demo_data(
         str(EXCEL_PATH),
         EXCEL_PATH.stat().st_mtime
@@ -1226,33 +1209,57 @@ def record_detail_page():
         "誕生年月"
     ]
 
-    if not births.empty:
+    age = None
 
+    if not births.empty:
         birth = pd.to_datetime(
             births.iloc[0], errors="coerce"
         )
 
         if pd.notna(birth):
-
             age = calculate_months(
                 birth,
                 pd.Timestamp(record["date"])
             )
 
-            with st.container(border=True):
+    # おもちゃと発達段階に対応する説明を取得
+    description = PLAY_DESCRIPTIONS.get(
+        toy, {}
+    ).get(
+        int(record["stage"]), ""
+    )
 
-                st.markdown(
-                    "**月齢に応じた遊びの発達の目安**"
-                )
+    # 発達状況の詳細を表示
+    with st.container(border=True):
+        st.write(f"おもちゃ：{toy}")
+        st.write(f"日付：{record['date']}")
 
-                st.write(
-                    get_age_reference(toy, age)
-                )
+        if age is not None:
+            st.write(f"月齢：{age}か月")
 
-                st.caption(
-                    "※発達の進み方には個人差があります。"
-                )
+        st.write(f"発達段階：段階{record['stage']}")
+        st.write(f"遊びの様子：{record['comment']}")
 
+        if description:
+            st.write(description)
+
+    # 月齢に応じた遊びの発達の目安
+    if age is not None:
+
+        with st.container(border=True):
+
+            st.markdown(
+                "**月齢に応じた遊びの発達の目安**"
+            )
+
+            st.write(
+                get_age_reference(toy, age)
+            )
+
+            st.caption(
+                "※発達の進み方には個人差があります。"
+            )
+            
     st.divider()
 
     # -------------------------
