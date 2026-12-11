@@ -734,8 +734,8 @@ def make_figure(
             aspectmode="manual",
 
             aspectratio=dict(
-                x=1.2,
-                y=1.5,
+                x=0.9,
+                y=1.1,
                 z=1.0
             ),
 
