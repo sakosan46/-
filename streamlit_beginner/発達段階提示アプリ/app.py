@@ -831,7 +831,7 @@ def development_page():
                     )
                 ),
 
-            　　customdata=same_age_ids,
+                customdata=same_age_ids,
                 hoverinfo="none",
 
                 name="同月齢の子ども"
