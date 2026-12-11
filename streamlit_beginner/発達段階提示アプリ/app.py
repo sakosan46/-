@@ -1104,7 +1104,7 @@ def record_detail_page():
     # -------------------------
     st.subheader("観測記録の詳細")
 
-  with st.container(border=True):
+    with st.container(border=True):
         st.write(f"おもちゃ：{toy}")
         st.write(f"日付：{record['date']}")
         st.write(f"発達段階：段階{record['stage']}")
