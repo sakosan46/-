@@ -779,7 +779,7 @@ def make_figure(
         ],
         "現在"
         if display_mode == "時系列"
-        else "お子さん",
+        else "今日",
         TODAY_COLOR,
         TARGET_OPACITY,
         POINT_SIZE
