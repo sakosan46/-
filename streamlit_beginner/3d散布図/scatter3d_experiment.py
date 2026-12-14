@@ -23,7 +23,8 @@ st.markdown("""
 </style>
 """, unsafe_allow_html=True)
 
-st.title("遊びの発達状況")
+st.title("発達状況")
+st.write("遊びを通した発達の様子を確認できます。")
 
 # ========================================
 # 基本設定
