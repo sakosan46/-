@@ -672,7 +672,8 @@ def make_figure(
                     for age in x_ticks
                 ],
                 showgrid=True,
-                zeroline=False
+                zeroline=False,
+                showspikes=False
             ),
 
             # ----------------------------
@@ -713,7 +714,8 @@ def make_figure(
                     )
                 ),
                 showgrid=True,
-                zeroline=False
+                zeroline=False,
+                showspikes=False
             ),
 
             # ----------------------------
