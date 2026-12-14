@@ -93,6 +93,8 @@ CAMERA = dict(
     )
 )
 
+PLAY_DESCRIPTIONS = { ... }
+def get_age_reference(toy, age):
 
 # ========================================
 # 月齢の計算
