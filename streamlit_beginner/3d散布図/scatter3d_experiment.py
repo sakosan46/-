@@ -691,7 +691,7 @@ def make_figure(
                     16, 20, 25, 30
                 ],
                 showgrid=True,
-                zeroline=False
+                zeroline=False,
                 showspikes=False
             ),
 
