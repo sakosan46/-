@@ -777,9 +777,8 @@ def make_figure(
             target["観測日"].dt.normalize()
             == TODAY
         ],
-        "現在"
-        if display_mode == "時系列"
-        else "今日",
+        "時系列"
+        else "お子さん",
         TODAY_COLOR,
         TARGET_OPACITY,
         POINT_SIZE
