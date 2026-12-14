@@ -605,7 +605,7 @@ def make_figure(
 
         add_points(
             peers,
-            "同月齢の比較児",
+            "同月齢の子ども",
             PEER_COLOR,
             SAME_AGE_OPACITY,
             PEER_POINT_SIZE
@@ -639,7 +639,7 @@ def make_figure(
         ],
         "現在"
         if display_mode == "時系列"
-        else "対象児",
+        else "お子さん",
         TODAY_COLOR,
         TARGET_OPACITY,
         POINT_SIZE
