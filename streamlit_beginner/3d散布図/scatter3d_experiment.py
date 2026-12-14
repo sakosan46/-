@@ -593,20 +593,7 @@ def make_figure(
                     )
                 ),
 
-                # 元の正しい座標を詳細情報に使用
-
-                customdata=np.column_stack([
-                    data["識別番号"],
-                    data["月齢"],
-                    data["発達段階"]
-                ]),
-
-                hovertemplate=(
-                    "識別番号：%{customdata[0]:.0f}<br>"
-                    "月齢：%{customdata[1]:.0f}<br>"
-                    "段階：%{customdata[2]:.0f}"
-                    "<extra></extra>"
-                )
+                  hoverinfo="skip"
             )
         )
 
@@ -705,6 +692,7 @@ def make_figure(
                 ],
                 showgrid=True,
                 zeroline=False
+                showspikes=False
             ),
 
             # ----------------------------
