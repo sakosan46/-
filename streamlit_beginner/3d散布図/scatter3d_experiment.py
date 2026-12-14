@@ -23,7 +23,7 @@ st.markdown("""
 </style>
 """, unsafe_allow_html=True)
 
-st.title("遊びの発達状況（3D散布図）")
+st.title("遊びの発達状況")
 
 # ========================================
 # 基本設定
