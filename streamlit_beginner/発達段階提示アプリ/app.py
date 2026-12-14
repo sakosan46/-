@@ -736,7 +736,7 @@ def development_page():
             if group == "today":
 
                 point_colors.append(
-                    "#E68AA3"
+                    "#FF0000"
                 )
 
             else:
@@ -861,7 +861,7 @@ def development_page():
 
     today_point_count = sum(
         1 for color in point_colors
-        if color == "#E68AA3"
+        if color == "#FF0000"
     )
 
     past_point_count = sum(
@@ -1001,7 +1001,7 @@ def development_page():
         st.markdown(
             f"<span style='color:#769BC8; font-size:18px;'>●</span> "
             f"**{months_before}か月前（{past_date:%Y/%m/%d}）**　"
-            f"<span style='color:#E68AA3; font-size:18px;'>●</span> "
+            f"<span style='color:#FF0000; font-size:18px;'>●</span> "
             f"**今日（{today:%m/%d}）**",
             unsafe_allow_html=True
         )
@@ -1016,7 +1016,7 @@ def development_page():
         st.markdown("#### 同月齢児の発達段階の傾向")
         # 点の色の説明
         st.markdown(
-            "<span style='color:#E68AA3; font-size:18px;'>●</span> "
+            "<span style='color:#FF0000; font-size:18px;'>●</span> "
             "**お子さん**　"
             "<span style='color:#A9B0B8; font-size:18px;'>●</span> "
             "**同月齢の子ども**",
