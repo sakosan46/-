@@ -907,3 +907,58 @@ st.caption(
     "同じ番号の点は、同じ子どもの遊びの記録を表しています。"
 )
 
+# ========================================
+# 月齢に応じた遊びの発達の目安
+# ========================================
+
+st.markdown("#### 月齢に応じた遊びの発達の目安")
+
+with st.container(border=True):
+
+    if display_mode == "時系列":
+
+        past_age = MIN_AGE - months_before
+
+        st.markdown(
+            f"**{months_before}か月前（{past_age}か月）**"
+        )
+
+        st.write(
+            get_age_reference(toy, past_age)
+        )
+
+        st.markdown(
+            f"**現在（{MIN_AGE}か月）**"
+        )
+
+        st.write(
+            get_age_reference(toy, MIN_AGE)
+        )
+
+    else:
+
+        st.markdown(f"**{MIN_AGE}か月**")
+
+        st.write(
+            get_age_reference(toy, MIN_AGE)
+        )
+
+    st.caption(
+        "発達の進み方には個人差があります。"
+        "あくまでも発達の目安としてご覧ください。"
+    )
+
+# ========================================
+# 各発達段階の遊び方・動作の説明
+# ========================================
+
+with st.expander("各発達段階の遊び方・動作"):
+
+    descriptions = PLAY_DESCRIPTIONS.get(toy, {})
+
+    for stage, description in descriptions.items():
+
+        st.markdown(f"**段階{stage}**")
+
+        st.write(description)
+
