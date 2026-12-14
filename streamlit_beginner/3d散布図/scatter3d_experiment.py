@@ -777,7 +777,8 @@ def make_figure(
             target["観測日"].dt.normalize()
             == TODAY
         ],
-        "時系列"
+        "現在"
+        if display_mode == "時系列"
         else "お子さん",
         TODAY_COLOR,
         TARGET_OPACITY,
@@ -887,7 +888,7 @@ def make_figure(
             b=0
         ),
 
-        showlegend=True,
+        showlegend=(display_mode != "現在"),
 
         legend=dict(
             orientation="h",
