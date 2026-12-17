@@ -1016,6 +1016,7 @@ def development_page():
         st.markdown(
             "<span style='color:#A9B0B8; font-size:18px;'>●</span> "
             "**同月齢の子ども**"
+            "&nbsp;&nbsp;&nbsp;"
             "<span style='color:#FF0000; font-size:18px;'>●</span> "
             "**お子さん**　",
             unsafe_allow_html=True
