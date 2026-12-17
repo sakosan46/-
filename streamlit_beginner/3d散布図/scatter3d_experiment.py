@@ -778,7 +778,7 @@ def make_figure(
             target["観測日"].dt.normalize()
             == TODAY
         ],
-        "現在"
+        "今日"
         if display_mode == "時系列"
         else "お子さん",
         TODAY_COLOR,
@@ -1036,7 +1036,7 @@ elif display_mode == "同月齢":
 
     st.info(
         "お子さんと同月齢児の子どもの"
-        f"{MIN_AGE}か月時点の記録を表示しています。"
+        f"今日（{TODAY:%Y/%m/%d}）の遊びの発達状況を表示しています。"
     )
 
 st.caption(
