@@ -1007,22 +1007,22 @@ def development_page():
         )
 
         st.info(
-            f"今日（{today:%Y/%m/%d}）と{months_before}か月前（{past_date:%Y/%m/%d}）のお子さんの遊びの発達状況を表示しています。"
+            f"{months_before}か月前（{past_date:%Y/%m/%d}）と今日（{today:%Y/%m/%d}）のお子さんの遊びの発達状況を表示しています。"
         )
 
        
     else:
         # 点の色の説明
         st.markdown(
-            "<span style='color:#FF0000; font-size:18px;'>●</span> "
-            "**お子さん**　"
             "<span style='color:#A9B0B8; font-size:18px;'>●</span> "
-            "**同月齢の子ども**",
+            "**同月齢の子ども**"
+            "<span style='color:#FF0000; font-size:18px;'>●</span> "
+            "**お子さん**　",
             unsafe_allow_html=True
         )
 
         st.info(
-            f"お子さんと同月齢の子どもの今日（{today:%Y/%m/%d}）の遊びの発達状況を表示しています。"
+            f"同月齢の子どもとお子さんの今日（{today:%Y/%m/%d}）の遊びの発達状況を表示しています。"
         )
 
 # -------------------------
