@@ -1020,9 +1020,9 @@ if display_mode == "現在":
 elif display_mode == "時系列":
 
     st.info(
-        f"今日（{TODAY:%Y/%m/%d}）と"
         f"{months_before}か月前"
-        f"（{past_date:%Y/%m/%d}）の"
+        f"（{past_date:%Y/%m/%d}）と"
+        f"今日（{TODAY:%Y/%m/%d}）の"
         "お子さんの遊びの発達状況を表示しています。"
     )
 
@@ -1035,7 +1035,7 @@ elif display_mode == "同月齢":
     ].nunique()
 
     st.info(
-        "お子さんと同月齢児の子どもの"
+        "同月齢児の子どもとお子さんの"
         f"今日（{TODAY:%Y/%m/%d}）の遊びの発達状況を表示しています。"
     )
 
