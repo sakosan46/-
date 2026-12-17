@@ -1000,15 +1000,14 @@ def development_page():
     elif display_mode == "時系列":
         st.markdown(
             f"<span style='color:#769BC8; font-size:18px;'>●</span> "
-            f"**{months_before}か月前（{past_date:%Y/%m/%d}）**　"
+            f"**{months_before}か月前**　"
             f"<span style='color:#FF0000; font-size:18px;'>●</span> "
-            f"**今日（{today:%m/%d}）**",
+            f"**今日**",
             unsafe_allow_html=True
         )
 
         st.info(
-            f"今日と{months_before}か月前に見られたお子さんの遊びの発達状況を、"
-            "点の色で区別して表示しています。"
+            f"今日（{today:%Y/%m/%d}）と{months_before}か月前（{past_date:%Y/%m/%d}）のお子さんの遊びの発達状況を表示しています。"
         )
 
        
@@ -1023,8 +1022,7 @@ def development_page():
         )
 
         st.info(
-            f"お子さんと同月齢の子どもの{target_age}か月時点の記録を、"
-            "点の色で区別して表示しています。"
+            f"お子さんと同月齢の子どもの今日（{today:%Y/%m/%d}）の遊びの発達状況を表示しています。"
         )
 
 # -------------------------
